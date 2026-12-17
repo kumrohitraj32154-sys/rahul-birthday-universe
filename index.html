@@ -1,0 +1,2885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#02050c">
+    <title>THE KING'S MULTIVERSE · Rahul Kr</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Dancing+Script:wght@500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+      *, *::before, *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --bg-void: #02050c;
+        --bg-navy: #071126;
+        --silver-bright: #f8fafc;
+        --silver-mid: #cbd5e1;
+        --silver-dim: #64748b;
+        --accent-cyan: #38bdf8;
+        --accent-ice: #bae6fd;
+        --accent-glow: rgba(56, 189, 248, 0.42);
+        --glass-bg: rgba(9, 20, 44, 0.82);
+        --glass-border: rgba(186, 230, 253, 0.32);
+        --tilt-x: 0deg;
+        --tilt-y: 0deg;
+      }
+
+      body.blitz-mode {
+        --accent-cyan: #a855f7;
+        --accent-ice: #e9d5ff;
+        --accent-glow: rgba(168, 85, 247, 0.48);
+        --glass-border: rgba(233, 213, 255, 0.38);
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        background: var(--bg-void);
+        color: var(--silver-bright);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        overflow: hidden;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button {
+        font-family: inherit;
+        background: none;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      /* SOFT AURORA AMBIENT BACKDROP */
+      .aurora-backdrop {
+        position: fixed;
+        inset: -15%;
+        width: 130vw;
+        height: 130vh;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 20% 25%, rgba(56, 189, 248, 0.14), transparent 42%),
+          radial-gradient(circle at 80% 75%, rgba(168, 85, 247, 0.12), transparent 44%),
+          radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.08), transparent 55%);
+        transform: translateZ(0);
+        animation: auroraDrift 20s ease-in-out infinite alternate;
+      }
+
+      body.blitz-mode .aurora-backdrop {
+        background:
+          radial-gradient(circle at 25% 30%, rgba(168, 85, 247, 0.2), transparent 45%),
+          radial-gradient(circle at 78% 70%, rgba(236, 72, 153, 0.14), transparent 44%),
+          radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.1), transparent 55%);
+      }
+
+      @keyframes auroraDrift {
+        0% { transform: translate3d(0, 0, 0) scale(1); }
+        100% { transform: translate3d(2%, -2%, 0) scale(1.06); }
+      }
+
+      /* 3D INFINITE CHESS WORLD HORIZON GRID (ACTIVATES AFTER UNIVERSE) */
+      .chess-world-floor {
+        position: fixed;
+        left: -50%;
+        right: -50%;
+        bottom: -22%;
+        height: 62vh;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0;
+        transform: perspective(650px) rotateX(72deg) translateY(80px);
+        transform-origin: bottom center;
+        background-image:
+          linear-gradient(to right, rgba(56, 189, 248, 0.18) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(56, 189, 248, 0.18) 1px, transparent 1px),
+          repeating-conic-gradient(rgba(186, 230, 253, 0.05) 0% 25%, transparent 0% 50%);
+        background-size: 72px 72px, 72px 72px, 144px 144px;
+        mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, transparent 88%);
+        -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.95) 0%, transparent 88%);
+        transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      body.chess-world-active .chess-world-floor {
+        opacity: 0.92;
+        transform: perspective(650px) rotateX(72deg) translateY(0px);
+        animation: gridForward 12s linear infinite;
+      }
+
+      body.blitz-mode .chess-world-floor {
+        background-image:
+          linear-gradient(to right, rgba(168, 85, 247, 0.22) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(168, 85, 247, 0.22) 1px, transparent 1px),
+          repeating-conic-gradient(rgba(233, 213, 255, 0.06) 0% 25%, transparent 0% 50%);
+      }
+
+      @keyframes gridForward {
+        from { background-position: 0 0, 0 0, 0 0; }
+        to { background-position: 0 72px, 0 72px, 0 144px; }
+      }
+
+      /* MULTIVERSE PARTICLE & FLOATING CHESS GLYPH CANVAS */
+      #multiverse-bg-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      /* PASSWORD LOCK GATE */
+      .lock-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 3000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: radial-gradient(ellipse at 50% 35%, rgba(12, 28, 62, 0.94), rgba(2, 5, 12, 0.98) 72%);
+        transition: opacity 0.65s ease, transform 0.65s ease, visibility 0.65s;
+      }
+
+      .lock-overlay.unlocked {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: scale(1.06);
+      }
+
+      .lock-card {
+        width: 100%;
+        max-width: 440px;
+        padding: clamp(28px, 5vw, 40px) clamp(22px, 4vw, 34px);
+        border-radius: 18px;
+        background: rgba(8, 18, 40, 0.88);
+        border: 1.5px solid var(--glass-border);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 45px var(--accent-glow);
+        text-align: center;
+        backdrop-filter: blur(18px);
+      }
+
+      .lock-card.shake {
+        animation: lockShake 0.42s ease;
+      }
+
+      @keyframes lockShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-10px); }
+        40% { transform: translateX(10px); }
+        60% { transform: translateX(-7px); }
+        80% { transform: translateX(7px); }
+      }
+
+      .lock-input-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 18px 0 12px;
+        padding: 6px 8px 6px 14px;
+        border-radius: 10px;
+        background: rgba(2, 6, 18, 0.92);
+        border: 1px solid var(--glass-border);
+        transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      }
+
+      .lock-input-group:focus-within {
+        border-color: var(--accent-cyan);
+        box-shadow: 0 0 18px var(--accent-glow);
+      }
+
+      .lock-input-group input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 14px;
+        letter-spacing: 1.5px;
+      }
+
+      .lock-eye-btn {
+        padding: 6px 10px;
+        border-radius: 6px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--accent-ice);
+        background: rgba(56, 189, 248, 0.14);
+      }
+
+      .lock-error-msg {
+        min-height: 18px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10.5px;
+        color: #f87171;
+        margin-bottom: 10px;
+      }
+
+      /* TOP GRANDMASTER TELEMETRY HUD */
+      .gm-hud {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top));
+        left: 14px;
+        right: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        z-index: 950;
+        pointer-events: none;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .hud-left, .hud-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: auto;
+        flex-wrap: wrap;
+      }
+
+      .hud-pill {
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 8px;
+        background: rgba(6, 14, 32, 0.85);
+        border: 1px solid var(--glass-border);
+        color: var(--silver-bright);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .hud-pill:hover {
+        border-color: var(--accent-cyan);
+        box-shadow: 0 0 18px var(--accent-glow);
+        transform: translateY(-1px);
+      }
+
+      .hud-pill.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .eval-bar-badge {
+        background: var(--silver-bright);
+        color: #02050c;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 9px;
+      }
+
+      .eq-bars {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 2px;
+        height: 11px;
+      }
+
+      .eq-bars span {
+        width: 2px;
+        height: 3px;
+        background: var(--accent-cyan);
+        border-radius: 1px;
+      }
+
+      .hud-pill.playing .eq-bars span:nth-child(1) { animation: barJump 0.6s infinite alternate; }
+      .hud-pill.playing .eq-bars span:nth-child(2) { animation: barJump 0.45s infinite alternate 0.15s; }
+      .hud-pill.playing .eq-bars span:nth-child(3) { animation: barJump 0.7s infinite alternate 0.3s; }
+
+      @keyframes barJump {
+        from { height: 3px; }
+        to { height: 11px; }
+      }
+
+      /* BOTTOM DIMENSION DOCK (FAST NAVIGATION) */
+      .dimension-dock {
+        position: fixed;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 940;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 12px;
+        background: rgba(6, 14, 32, 0.86);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(14px);
+        box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85);
+        max-width: 96vw;
+        overflow-x: auto;
+      }
+
+      .dock-btn {
+        padding: 6px 11px;
+        border-radius: 8px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9.5px;
+        letter-spacing: 1px;
+        color: var(--silver-mid);
+        white-space: nowrap;
+        transition: all 0.2s ease;
+      }
+
+      .dock-btn:hover, .dock-btn.active {
+        background: rgba(56, 189, 248, 0.22);
+        color: #ffffff;
+        box-shadow: 0 0 14px var(--accent-glow);
+      }
+
+      /* DIMENSION / SCREEN SYSTEM (GPU-FRIENDLY TRANSFORM + OPACITY ONLY) */
+      .dimension-screen {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        padding: 64px 18px 72px;
+        overflow-y: auto;
+        transform: translate3d(0, 14px, 0) scale(0.96);
+        will-change: transform, opacity;
+        transition:
+          opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+          visibility 0.5s;
+      }
+
+      .dimension-screen.active-screen {
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      /* SHARED UI COMPONENTS */
+      .mono-tag {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: clamp(9px, 2vw, 11px);
+        letter-spacing: 3px;
+        color: var(--accent-cyan);
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .cinzel-heading {
+        font-family: 'Cinzel', serif;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: clamp(3px, 1vw, 6px);
+        text-shadow: 0 0 32px var(--accent-glow);
+      }
+
+      .btn-tactical {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        padding: 12px 24px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, rgba(16, 36, 74, 0.92), rgba(6, 14, 32, 0.96));
+        border: 1.5px solid var(--accent-cyan);
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), 0 0 18px var(--accent-glow);
+        transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+      }
+
+      .btn-tactical:hover, .btn-tactical:active {
+        background: var(--silver-bright);
+        color: #02050c;
+        border-color: #ffffff;
+        box-shadow: 0 0 30px rgba(255, 255, 255, 0.82);
+        transform: translateY(-2px);
+      }
+    </style>
+</head>
+<body>
+
+    <div class="aurora-backdrop"></div>
+    <div class="chess-world-floor"></div>
+    <canvas id="multiverse-bg-canvas"></canvas>
+
+    <!-- PASSWORD LOCK GATE (Rahul@2002) -->
+    <div class="lock-overlay" id="password-lock-screen">
+        <div class="lock-card" id="lock-card-box">
+            <span class="mono-tag">🔒 ACCESS RESTRICTED · 18.12.2002</span>
+            <div class="king-3d-monolith" style="width:72px; height:72px; margin:10px auto 18px; border-radius:14px; transform:rotate(45deg); background:linear-gradient(135deg, rgba(56,189,248,0.3), rgba(6,15,36,0.95)); border:1.5px solid var(--accent-ice); display:flex; align-items:center; justify-content:center; box-shadow:0 0 32px var(--accent-glow);">
+                <span style="transform:rotate(-45deg); font-size:36px;">♚</span>
+            </div>
+            <h2 class="cinzel-heading" style="font-size:clamp(22px, 5vw, 30px); margin-bottom:6px;">
+                THE KING'S VAULT
+            </h2>
+            <p style="font-size:12.5px; color:var(--silver-mid); line-height:1.5;">
+                Enter the Grandmaster passkey to unlock the Universe &amp; Chess Multiverse.
+            </p>
+
+            <div class="lock-input-group">
+                <input type="password" id="vault-pass-input" placeholder="Enter passkey..." autocomplete="off" onkeydown="if(event.key==='Enter') unlockKingsVault()">
+                <button class="lock-eye-btn" type="button" onclick="toggleVaultPassVisibility()" id="lock-eye-lbl">SHOW</button>
+            </div>
+
+            <div class="lock-error-msg" id="lock-error-msg"></div>
+
+            <button class="btn-tactical" style="width:100%;" onclick="unlockKingsVault()">
+                UNLOCK MULTIVERSE <span>♚ →</span>
+            </button>
+
+            <p style="margin-top:14px; font-family:'JetBrains Mono',monospace; font-size:9.5px; color:var(--silver-dim); letter-spacing:1.2px;">
+                HINT: First Name + @ + Birth Year
+            </p>
+        </div>
+    </div>
+
+    <!-- TOP GRANDMASTER TELEMETRY HUD -->
+    <header class="gm-hud">
+        <div class="hud-left">
+            <button class="hud-pill hidden" id="hud-back-btn" onclick="switchDimension('dim-board')">
+                <span>←</span> <span>3D BOARD</span>
+            </button>
+            <div class="hud-pill">
+                <span class="eval-bar-badge">EVAL +9.9</span>
+                <span>GM RAHUL KR · 18.12.2002</span>
+            </div>
+        </div>
+
+        <div class="hud-right">
+            <button class="hud-pill" id="hud-mode-btn" onclick="toggleAmbivertMode()" title="Switch Tactical / Blitz Theme">
+                <span>⚡</span> <span id="mode-label">TACTICAL</span>
+            </button>
+            <button class="hud-pill" id="hud-skip-btn" onclick="nextBgTrack()" title="Next Custom Song">
+                <span id="hud-skip-label">SONG 1</span> <span>⏭</span>
+            </button>
+            <button class="hud-pill" id="hud-music-btn" onclick="toggleCosmicAudio()">
+                <span class="eq-bars"><span></span><span></span><span></span></span>
+                <span id="hud-music-label">AUDIO OFF</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- BOTTOM DIMENSION DOCK -->
+    <nav class="dimension-dock" id="dimension-dock">
+        <button class="dock-btn active" data-target="dim-intro" onclick="switchDimension('dim-intro')">✦ PORTAL</button>
+        <button class="dock-btn" data-target="dim-origin" onclick="switchDimension('dim-origin')">🌍 2002 MAP</button>
+        <button class="dock-btn" data-target="dim-board" onclick="switchDimension('dim-board')">♚ 3D BOARD</button>
+        <button class="dock-btn" data-target="dim-gallery" onclick="switchDimension('dim-gallery')">⊞ ARCHIVES</button>
+        <button class="dock-btn" data-target="dim-puzzle" onclick="switchDimension('dim-puzzle')">⚔ PUZZLE</button>
+        <button class="dock-btn" data-target="dim-cake" onclick="switchDimension('dim-cake')">🎂 CAKE</button>
+        <button class="dock-btn" data-target="dim-history" onclick="switchDimension('dim-history')">✦ 2002 LOG</button>
+    </nav>
+
+    <!-- PART 2 STYLES -->
+    <style>
+      .portal-box {
+        position: relative;
+        max-width: 680px;
+        width: 100%;
+        padding: clamp(28px, 5vw, 48px) clamp(20px, 4vw, 40px);
+        border-radius: 16px;
+        background: radial-gradient(ellipse at 50% 0%, rgba(28, 64, 128, 0.55), rgba(5, 11, 26, 0.94) 75%);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95), 0 0 50px var(--accent-glow);
+        backdrop-filter: blur(18px);
+        text-align: center;
+        overflow: hidden;
+        transform: perspective(1000px) rotateX(var(--tilt-y)) rotateY(var(--tilt-x));
+        will-change: transform;
+      }
+
+      .corner-coord {
+        position: absolute;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9px;
+        color: var(--silver-dim);
+        letter-spacing: 2px;
+      }
+      .coord-tl { top: 12px; left: 16px; }
+      .coord-tr { top: 12px; right: 16px; }
+      .coord-bl { bottom: 12px; left: 16px; }
+      .coord-br { bottom: 12px; right: 16px; }
+
+      .king-3d-monolith {
+        width: 88px;
+        height: 88px;
+        margin: 0 auto 18px;
+        border-radius: 18px;
+        transform: rotate(45deg);
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.3), rgba(6, 15, 36, 0.95));
+        border: 1.5px solid var(--accent-ice);
+        box-shadow: 0 0 40px var(--accent-glow), inset 0 0 20px rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .king-3d-monolith span {
+        transform: rotate(-45deg);
+        font-size: 46px;
+        color: #ffffff;
+        text-shadow: 0 0 22px var(--accent-cyan);
+      }
+
+      .portal-stats-strip {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0 28px;
+      }
+
+      .stat-chip {
+        padding: 6px 13px;
+        border-radius: 6px;
+        background: rgba(15, 30, 62, 0.8);
+        border: 1px solid rgba(186, 230, 253, 0.25);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--silver-mid);
+      }
+
+      .stat-chip strong { color: var(--accent-ice); }
+
+      .multiverse-layout {
+        width: 100%;
+        max-width: 1140px;
+        display: grid;
+        grid-template-columns: 1.25fr 0.95fr;
+        gap: 24px;
+        align-items: center;
+      }
+
+      .board-viewport {
+        position: relative;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        perspective: 1100px;
+        padding: 16px 0;
+      }
+
+      .iso-chessboard {
+        width: min(84vw, 430px);
+        height: min(84vw, 430px);
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(8, 1fr);
+        transform: rotateX(calc(52deg + var(--tilt-y))) rotateZ(calc(-36deg + var(--tilt-x)));
+        transform-style: preserve-3d;
+        border: 4px solid rgba(186, 230, 253, 0.65);
+        border-radius: 8px;
+        background: #040a18;
+        box-shadow:
+          -22px 26px 0px rgba(8, 22, 48, 0.95),
+          -24px 28px 60px rgba(0, 0, 0, 0.95),
+          0 0 65px var(--accent-glow);
+        will-change: transform;
+      }
+
+      .board-sq {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transform-style: preserve-3d;
+        transition: background 0.22s ease, box-shadow 0.22s ease;
+      }
+
+      .board-sq.sq-light { background: rgba(203, 213, 225, 0.16); }
+      .board-sq.sq-dark { background: rgba(7, 17, 38, 0.92); }
+
+      .board-sq.tactical-path {
+        background: rgba(56, 189, 248, 0.28) !important;
+        box-shadow: inset 0 0 14px var(--accent-cyan);
+      }
+
+      .board-sq.has-piece {
+        cursor: pointer;
+        background: rgba(56, 189, 248, 0.24);
+        box-shadow: inset 0 0 18px var(--accent-cyan);
+      }
+
+      .board-sq.has-piece.active-piece-sq {
+        background: rgba(255, 255, 255, 0.35);
+        box-shadow: 0 0 28px #ffffff, inset 0 0 20px var(--accent-cyan);
+      }
+
+      .iso-piece-stand {
+        position: relative;
+        transform: rotateZ(36deg) rotateX(-52deg) translateY(-14px);
+        transform-style: preserve-3d;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
+        transition: transform 0.3s ease;
+      }
+
+      .board-sq.has-piece:hover .iso-piece-stand,
+      .board-sq.has-piece.active-piece-sq .iso-piece-stand {
+        transform: rotateZ(36deg) rotateX(-52deg) translateY(-24px) scale(1.22);
+      }
+
+      .iso-piece-glyph {
+        font-size: clamp(24px, 4.5vw, 34px);
+        color: #ffffff;
+        filter: drop-shadow(0 8px 12px rgba(0,0,0,0.9)) drop-shadow(0 0 14px var(--accent-cyan));
+        line-height: 1;
+      }
+
+      .iso-piece-tag {
+        margin-top: 2px;
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(2, 6, 18, 0.92);
+        border: 1px solid var(--accent-cyan);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 8px;
+        font-weight: 700;
+        color: var(--accent-ice);
+        white-space: nowrap;
+      }
+
+      .dimension-inspector {
+        padding: clamp(20px, 3.5vw, 30px);
+        border-radius: 14px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 30px var(--accent-glow);
+        backdrop-filter: blur(16px);
+        text-align: left;
+      }
+
+      .piece-quick-selector {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 14px 0 18px;
+      }
+
+      .piece-chip-btn {
+        padding: 9px 10px;
+        border-radius: 8px;
+        background: rgba(12, 25, 54, 0.8);
+        border: 1px solid rgba(186, 230, 253, 0.25);
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--silver-mid);
+        transition: all 0.22s ease;
+      }
+
+      .piece-chip-btn.active, .piece-chip-btn:hover {
+        background: rgba(56, 189, 248, 0.25);
+        border-color: #ffffff;
+        color: #ffffff;
+        box-shadow: 0 0 18px var(--accent-glow);
+      }
+
+      .live-clock-bar {
+        margin-top: 16px;
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: rgba(3, 8, 20, 0.85);
+        border: 1px solid rgba(186, 230, 253, 0.22);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .origin-split-grid {
+        width: 100%;
+        max-width: 1080px;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 20px;
+        align-items: stretch;
+      }
+
+      .origin-panel {
+        padding: 20px;
+        border-radius: 14px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        backdrop-filter: blur(14px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      #sky-canvas {
+        width: min(65vw, 270px);
+        height: min(65vw, 270px);
+        margin: 10px auto;
+        border-radius: 50%;
+        border: 1.5px solid var(--accent-cyan);
+        background: radial-gradient(circle, rgba(16, 38, 82, 0.9), rgba(3, 7, 18, 0.98));
+        box-shadow: 0 0 35px var(--accent-glow);
+      }
+
+      .map-stage-wrapper {
+        position: relative;
+        width: 100%;
+        height: 290px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1.5px solid var(--accent-cyan);
+        background: #020612;
+        margin: 10px 0;
+        box-shadow: 0 0 30px var(--accent-glow);
+      }
+
+      #map {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: none;
+        z-index: 2;
+      }
+
+      #universe-warp-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.45s ease;
+      }
+
+      #universe-warp-canvas.warping { opacity: 1; }
+
+      .target-reticle {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 72px;
+        height: 72px;
+        transform: translate(-50%, -50%);
+        border: 1.5px dashed rgba(56, 189, 248, 0.78);
+        border-radius: 50%;
+        z-index: 5;
+        pointer-events: none;
+        animation: reticleSpin 8s linear infinite;
+      }
+
+      @keyframes reticleSpin {
+        from { transform: translate(-50%, -50%) rotate(0deg); }
+        to { transform: translate(-50%, -50%) rotate(360deg); }
+      }
+
+      .lightbox-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 5, 14, 0.95);
+        backdrop-filter: blur(18px);
+        z-index: 2500;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.35s ease, visibility 0.35s ease;
+        cursor: zoom-out;
+      }
+
+      .lightbox-overlay.show { opacity: 1; visibility: visible; }
+
+      .lightbox-overlay img {
+        max-width: 94vw;
+        max-height: 82vh;
+        object-fit: contain;
+        border-radius: 10px;
+        border: 1.5px solid var(--accent-cyan);
+        box-shadow: 0 25px 80px rgba(0, 0, 0, 0.95), 0 0 40px var(--accent-glow);
+      }
+
+      .lightbox-caption {
+        margin-top: 14px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        color: var(--accent-ice);
+        letter-spacing: 1px;
+      }
+
+      .gm-gallery-shell {
+        width: 100%;
+        max-width: 1120px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .dimension-tabs-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+
+      .dim-tab-btn {
+        padding: 8px 15px;
+        border-radius: 8px;
+        background: rgba(8, 18, 40, 0.85);
+        border: 1px solid rgba(186, 230, 253, 0.28);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        color: var(--silver-mid);
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        transition: all 0.22s ease;
+      }
+
+      .dim-tab-btn.active, .dim-tab-btn:hover {
+        background: var(--accent-cyan);
+        color: #02050c;
+        border-color: #ffffff;
+        font-weight: 700;
+        box-shadow: 0 0 22px var(--accent-glow);
+      }
+
+      .gm-analysis-deck {
+        display: grid;
+        grid-template-columns: 28px 1fr 270px;
+        gap: 16px;
+        align-items: stretch;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9);
+        backdrop-filter: blur(16px);
+      }
+
+      .engine-eval-column {
+        width: 100%;
+        background: #0f172a;
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+
+      .engine-eval-fill {
+        width: 100%;
+        height: 88%;
+        background: linear-gradient(180deg, #ffffff 0%, var(--accent-ice) 60%, var(--accent-cyan) 100%);
+        transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .engine-eval-score {
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 8px;
+        font-weight: 700;
+        color: #02050c;
+      }
+
+      .holo-photo-stage {
+        position: relative;
+        height: min(50vh, 430px);
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid rgba(186, 230, 253, 0.32);
+        background: #030816;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .holo-photo-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: var(--current-photo, none);
+        background-size: cover;
+        background-position: center;
+        filter: blur(16px) brightness(0.32) saturate(1.2);
+        transform: scale(1.1);
+        z-index: 1;
+      }
+
+      .holo-photo-stage img {
+        position: relative;
+        z-index: 3;
+        max-width: calc(100% - 80px);
+        max-height: calc(100% - 36px);
+        object-fit: contain;
+        border-radius: 8px;
+        border: 1.5px solid rgba(255, 255, 255, 0.65);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.92), 0 0 30px var(--accent-glow);
+        cursor: zoom-in;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+
+      .holo-photo-stage img.swapping { opacity: 0; transform: scale(0.95); }
+
+      .holo-nav-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        background: rgba(5, 12, 28, 0.88);
+        border: 1px solid var(--glass-border);
+        color: #ffffff;
+        font-size: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        transition: all 0.22s ease;
+      }
+
+      .holo-nav-btn:hover { background: var(--accent-cyan); color: #02050c; border-color: #ffffff; }
+      .holo-nav-btn.prev { left: 10px; }
+      .holo-nav-btn.next { right: 10px; }
+
+      .move-log-sidebar {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        background: rgba(4, 10, 24, 0.85);
+        border: 1px solid rgba(186, 230, 253, 0.22);
+        border-radius: 10px;
+        padding: 14px;
+        text-align: left;
+      }
+
+      .move-list-box {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 210px;
+        overflow-y: auto;
+        margin: 10px 0;
+      }
+
+      .move-row-item {
+        padding: 8px 10px;
+        border-radius: 6px;
+        background: rgba(12, 25, 52, 0.65);
+        border: 1px solid transparent;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 10px;
+        color: var(--silver-mid);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .move-row-item:hover { border-color: var(--glass-border); color: #ffffff; }
+      .move-row-item.active {
+        background: rgba(56, 189, 248, 0.22);
+        border-color: var(--accent-cyan);
+        color: #ffffff;
+        font-weight: 700;
+      }
+
+      .multiverse-grid-matrix {
+        display: none;
+        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+        gap: 14px;
+        padding: 14px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: 14px;
+        max-height: 60vh;
+        overflow-y: auto;
+      }
+
+      .multiverse-grid-matrix.active-matrix { display: grid !important; }
+
+      .matrix-photo-card {
+        background: rgba(6, 14, 32, 0.92);
+        border: 1px solid var(--glass-border);
+        border-radius: 8px;
+        padding: 8px;
+        cursor: pointer;
+        transition: transform 0.25s ease, border-color 0.25s ease;
+      }
+
+      .matrix-photo-card:hover {
+        transform: translateY(-5px);
+        border-color: #ffffff;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 20px var(--accent-glow);
+      }
+
+      .matrix-photo-card img {
+        width: 100%;
+        height: 155px;
+        object-fit: cover;
+        border-radius: 5px;
+        display: block;
+      }
+
+      .matrix-card-tag {
+        margin-top: 7px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 9.5px;
+        color: var(--accent-ice);
+        text-align: center;
+      }
+
+      .puzzle-card {
+        max-width: 680px;
+        width: 100%;
+        padding: clamp(20px, 4vw, 32px);
+        border-radius: 16px;
+        background: var(--glass-bg);
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 25px 75px rgba(0, 0, 0, 0.92), 0 0 40px var(--accent-glow);
+        backdrop-filter: blur(16px);
+        text-align: center;
+      }
+
+      .mini-puzzle-board {
+        width: min(76vw, 310px);
+        height: min(76vw, 310px);
+        margin: 14px auto;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+        border: 3px solid var(--accent-ice);
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 15px 40px rgba(0, 0, 0, 0.85);
+      }
+
+      .puz-sq {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(30px, 7vw, 40px);
+        cursor: pointer;
+        user-select: none;
+        transition: all 0.22s ease;
+      }
+
+      .puz-sq.light { background: rgba(203, 213, 225, 0.22); }
+      .puz-sq.dark { background: rgba(8, 18, 42, 0.95); }
+      .puz-sq.selected-sq { background: rgba(56, 189, 248, 0.45) !important; box-shadow: inset 0 0 18px #ffffff; }
+
+      .puz-sq.hint-target::after {
+        content: "";
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: rgba(56, 189, 248, 0.75);
+        box-shadow: 0 0 15px var(--accent-cyan);
+        animation: pulseTarget 1.2s infinite alternate;
+      }
+
+      @keyframes pulseTarget {
+        from { transform: scale(0.8); opacity: 0.6; }
+        to { transform: scale(1.25); opacity: 1; }
+      }
+
+      .puz-coord-lbl {
+        position: absolute;
+        bottom: 3px;
+        right: 5px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 8px;
+        color: var(--silver-dim);
+      }
+
+      #confetti-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        pointer-events: none;
+        z-index: 50;
+      }
+
+      .cake-wrap {
+        position: relative;
+        width: 260px;
+        height: 225px;
+        margin: 18px auto 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+      }
+
+      .cake-stand {
+        position: absolute;
+        bottom: 0;
+        width: 250px;
+        height: 14px;
+        background: linear-gradient(90deg, #64748b 0%, #f8fafc 50%, #475569 100%);
+        border-radius: 50%;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.85), 0 0 22px var(--accent-glow);
+        z-index: 1;
+      }
+
+      .cake-tier-bottom {
+        position: absolute;
+        bottom: 8px;
+        width: 210px;
+        height: 75px;
+        background: linear-gradient(180deg, #1e3a6e 0%, #0f2147 70%, #071128 100%);
+        border-radius: 12px 12px 16px 16px;
+        border: 1px solid var(--glass-border);
+        box-shadow: inset 0 6px 12px rgba(226, 232, 240, 0.25), 0 10px 25px rgba(0, 0, 0, 0.7);
+        z-index: 2;
+      }
+
+      .cake-tier-bottom::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 18px;
+        background: radial-gradient(circle at 10px 6px, #e2e8f0 7px, transparent 8px) repeat-x;
+        background-size: 20px 20px;
+      }
+
+      .cake-tier-top {
+        position: absolute;
+        bottom: 72px;
+        width: 154px;
+        height: 66px;
+        background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 65%, #94a3b8 100%);
+        border-radius: 10px 10px 14px 14px;
+        box-shadow: inset 0 4px 10px #ffffff, 0 8px 20px rgba(0, 0, 0, 0.65);
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-top: 6px;
+      }
+
+      .cake-name-script {
+        font-family: 'Cinzel', serif;
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 3px;
+        color: #091328;
+      }
+
+      .cake-sub-year {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 8px;
+        letter-spacing: 2px;
+        color: #1e3a6e;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+
+      .candle-btn {
+        position: absolute;
+        bottom: 136px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 34px;
+        height: 75px;
+        cursor: pointer;
+        z-index: 5;
+      }
+
+      .candle-stick {
+        position: absolute;
+        bottom: 0; left: 50%;
+        transform: translateX(-50%);
+        width: 7px; height: 48px;
+        background: linear-gradient(to right, #cbd5e1, #ffffff 50%, #94a3b8);
+        border-radius: 2px 2px 0 0;
+      }
+
+      .candle-flame {
+        position: absolute;
+        top: 4px; left: 50%;
+        transform: translateX(-50%);
+        width: 12px; height: 22px;
+        border-radius: 50% 50% 35% 35%;
+        background: radial-gradient(ellipse at 50% 70%, #ffffff 0%, #bae6fd 35%, var(--accent-cyan) 75%, transparent 100%);
+        box-shadow: 0 0 16px 5px var(--accent-cyan), 0 0 35px 10px var(--accent-glow);
+        animation: flameFlicker 1.2s ease-in-out infinite alternate;
+      }
+
+      @keyframes flameFlicker {
+        from { transform: translateX(-50%) rotate(-2deg) scale(0.96); }
+        to { transform: translateX(-50%) rotate(2deg) scale(1.08); }
+      }
+
+      .candle-btn.blown .candle-flame { display: none !important; }
+
+      .smoke-puff {
+        position: absolute;
+        top: 10px; left: 50%;
+        width: 10px; height: 10px;
+        border-radius: 50%;
+        background: rgba(226, 232, 240, 0.55);
+        filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateX(-50%);
+      }
+
+      .candle-btn.blown .smoke-puff:nth-child(3) { animation: smokeRise 1.9s ease-out forwards; }
+      .candle-btn.blown .smoke-puff:nth-child(4) { animation: smokeRise 2.2s ease-out 0.25s forwards; }
+      .candle-btn.blown .smoke-puff:nth-child(5) { animation: smokeRise 2.5s ease-out 0.5s forwards; }
+
+      @keyframes smokeRise {
+        0% { opacity: 0.7; transform: translate(-50%, 0) scale(0.7); }
+        50% { opacity: 0.45; transform: translate(-20%, -26px) scale(1.4); }
+        100% { opacity: 0; transform: translate(-80%, -58px) scale(2.2); }
+      }
+
+      .finale-wish-card {
+        max-width: 660px;
+        width: 100%;
+        padding: clamp(26px, 5vw, 42px);
+        border-radius: 16px;
+        background: var(--glass-bg);
+        border: 1.5px solid var(--accent-cyan);
+        box-shadow: 0 25px 80px rgba(0, 0, 0, 0.92), 0 0 45px var(--accent-glow);
+        backdrop-filter: blur(18px);
+        text-align: center;
+      }
+
+      @media (max-width: 860px) {
+        .multiverse-layout, .origin-split-grid { grid-template-columns: 1fr; }
+        .gm-analysis-deck { grid-template-columns: 1fr; }
+        .engine-eval-column { display: none; }
+        .iso-chessboard { width: min(74vw, 320px); height: min(74vw, 320px); }
+      }
+    </style>
+
+    <!-- FULLSCREEN PHOTO LIGHTBOX -->
+    <div class="lightbox-overlay" id="photo-lightbox" onclick="closePhotoLightbox()">
+        <img id="lightbox-img" src="" alt="Enlarged Memory">
+        <p class="lightbox-caption" id="lightbox-caption"></p>
+    </div>
+
+    <!-- DIMENSION 1: PORTAL GATE -->
+    <section class="dimension-screen active-screen" id="dim-intro">
+        <div class="portal-box">
+            <span class="corner-coord coord-tl">SQUARE e1 · KING'S ORIGIN</span>
+            <span class="corner-coord coord-tr">ELO: LEGENDARY</span>
+            <span class="corner-coord coord-bl">LAT 26.08°N · LNG 86.02°E</span>
+            <span class="corner-coord coord-br">18 DEC 2002</span>
+
+            <span class="mono-tag">✦ UNIVERSE × 3D CHESS MULTIVERSE ✦</span>
+            <div class="king-3d-monolith"><span>♚</span></div>
+
+            <h1 class="cinzel-heading" style="font-size: clamp(32px, 8vw, 64px); margin-bottom: 8px;">
+                THE KING'S STORY
+            </h1>
+            <p style="font-size: clamp(14px, 3.2vw, 17px); color: var(--silver-mid); max-width: 520px; margin: 0 auto;">
+                From deep space to 64 squares. Every move unlocks a chapter of <strong style="color:#fff;">Rahul Kr</strong>.
+            </p>
+
+            <div class="portal-stats-strip">
+                <div class="stat-chip">PLAYER: <strong>RAHUL KR</strong></div>
+                <div class="stat-chip">SPAWN: <strong>18 DEC 2002 · DARBHANGA</strong></div>
+                <div class="stat-chip">CLASS: <strong>ENGINEER × CHESS MEDALLIST</strong></div>
+            </div>
+
+            <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn-tactical" onclick="enterMultiverseBoard()">
+                    INITIALIZE CHESS WORLD <span>♚ →</span>
+                </button>
+                <button class="btn-tactical" onclick="switchDimension('dim-origin')">
+                    UNIVERSE → 2002 MAP <span>🌍</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIMENSION 2: 3D ISOMETRIC CHESSBOARD HUB -->
+    <section class="dimension-screen" id="dim-board">
+        <div class="multiverse-layout">
+            <div class="board-viewport">
+                <span class="mono-tag" style="margin-bottom: 18px;">
+                    ▲ TAP ANY GLOWING SILVER PIECE ON THE 3D BOARD
+                </span>
+                <div class="iso-chessboard" id="iso-chessboard"></div>
+            </div>
+
+            <div class="dimension-inspector">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span class="mono-tag" id="insp-notation" style="margin:0;">MOVE 1. e4 · KING'S DIMENSION</span>
+                    <span style="font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--silver-dim);" id="insp-coord">SQUARE e4</span>
+                </div>
+
+                <h2 class="cinzel-heading" id="insp-title" style="font-size: clamp(22px, 4.5vw, 34px); margin-bottom: 10px;">
+                    ♚ HIM · THE MAIN CHARACTER
+                </h2>
+
+                <p id="insp-desc" style="font-size: 13.5px; line-height: 1.75; color: var(--silver-mid); margin-bottom: 16px;">
+                    Calm calculation, sharp engineering mind, and always three moves ahead. Explore his solo archive and signature vibe.
+                </p>
+
+                <button class="btn-tactical" id="insp-launch-btn" style="width:100%; margin-bottom: 12px;" onclick="launchSelectedDimension()">
+                    WARP INTO THIS DIMENSION <span>→</span>
+                </button>
+
+                <div class="piece-quick-selector">
+                    <button class="piece-chip-btn active" onclick="selectBoardPiece(0)"><span>♚</span> HIM</button>
+                    <button class="piece-chip-btn" onclick="selectBoardPiece(1)"><span>♞</span> MEDALS</button>
+                    <button class="piece-chip-btn" onclick="selectBoardPiece(2)"><span>♜</span> MOMENTS</button>
+                    <button class="piece-chip-btn" onclick="selectBoardPiece(3)"><span>♝</span> US (DUO)</button>
+                    <button class="piece-chip-btn" onclick="selectBoardPiece(4)"><span>♙</span> VIBES</button>
+                    <button class="piece-chip-btn" onclick="selectBoardPiece(5)"><span>✦</span> 2002 MAP</button>
+                </div>
+
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-tactical" style="flex:1; padding:10px; font-size:10px;" onclick="switchDimension('dim-puzzle')">
+                        ⚔ PLAY MATE-IN-1 PUZZLE
+                    </button>
+                    <button class="btn-tactical" style="flex:1; padding:10px; font-size:10px;" onclick="switchDimension('dim-cake')">
+                        🎂 BIRTHDAY FINALE
+                    </button>
+                </div>
+
+                <div class="live-clock-bar">
+                    <span style="font-size:9px; color:var(--accent-cyan); letter-spacing:1.5px;">TIME ON THE CLOCK:</span>
+                    <span id="live-time-counter" style="font-size:12px; font-weight:700; color:#fff;">— d : — h : — m : — s</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIMENSION 3: 18 DEC 2002 SKY & MAP -->
+    <section class="dimension-screen" id="dim-origin">
+        <div style="width:100%; max-width:1080px;">
+            <div style="text-align:center; margin-bottom:14px;">
+                <span class="mono-tag">DIMENSION 01 · SPAWN COORDINATES (18 DEC 2002)</span>
+                <h2 class="cinzel-heading" style="font-size: clamp(22px, 5vw, 38px);">
+                    ANDAULI · DARBHANGA · BIHAR
+                </h2>
+            </div>
+
+            <div class="origin-split-grid">
+                <div class="origin-panel">
+                    <div>
+                        <span class="mono-tag">ASTRONOMICAL RADAR · 18.12.2002</span>
+                        <h3 class="cinzel-heading" style="font-size:18px; margin-bottom:4px;">THE SKY WHEN MOVE 1 BEGAN</h3>
+                        <p style="font-size:12px; color:var(--silver-mid);">Approximate planetary positions over Darbhanga (26.08°N, 86.02°E)</p>
+                    </div>
+                    <canvas id="sky-canvas"></canvas>
+                    <p style="font-size:12px; color:var(--accent-ice); font-style:italic;">
+                        "Sun &amp; Mercury aligned in Sagittarius while Saturn and a nearly full Moon lit North Bihar."
+                    </p>
+                </div>
+
+                <div class="origin-panel">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                        <div>
+                            <span class="mono-tag" id="geo-tier-kicker">UNIVERSE LOCK · 1/6</span>
+                            <h3 class="cinzel-heading" id="geo-location-title" style="font-size:18px;">DEEP SPACE · UNIVERSE</h3>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-tactical" id="geo-auto-btn" style="padding:8px 12px; font-size:9.5px;" onclick="toggleAutoGeoZoom()">
+                                ▶ AUTO ZOOM
+                            </button>
+                            <button class="btn-tactical" id="geo-step-btn" style="padding:8px 14px; font-size:9.5px;" onclick="nextGeoTier()">
+                                WARP TO EARTH →
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="map-stage-wrapper">
+                        <div id="map"></div>
+                        <canvas id="universe-warp-canvas"></canvas>
+                        <div class="target-reticle"></div>
+                    </div>
+
+                    <p id="geo-location-desc" style="font-size:12px; color:var(--silver-mid); line-height:1.5;">
+                        Tap "AUTO ZOOM" for a cinematic Universe-to-Darbhanga descent, or step through manually.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIMENSION 4: PHOTO GALLERY -->
+    <section class="dimension-screen" id="dim-gallery">
+        <div class="gm-gallery-shell">
+            <div class="dimension-tabs-strip">
+                <button class="dim-tab-btn active" onclick="openGalleryDimension(0)"><span>♚</span> HIM</button>
+                <button class="dim-tab-btn" onclick="openGalleryDimension(1)"><span>♞</span> ACHIEVEMENTS</button>
+                <button class="dim-tab-btn" onclick="openGalleryDimension(2)"><span>♜</span> GOOD MOMENTS</button>
+                <button class="dim-tab-btn" onclick="openGalleryDimension(3)"><span>♝</span> US</button>
+                <button class="dim-tab-btn" onclick="openGalleryDimension(4)"><span>♙</span> LITTLE THINGS</button>
+                <button class="dim-tab-btn" id="matrix-toggle-btn" onclick="toggleMatrixView()" style="border-color:var(--accent-cyan); color:var(--accent-ice);">
+                    <span>⊞</span> <span id="matrix-btn-text">GRID MATRIX</span>
+                </button>
+            </div>
+
+            <div class="gm-analysis-deck" id="gm-single-deck">
+                <div class="engine-eval-column" title="Grandmaster Evaluation Score">
+                    <div class="engine-eval-fill" id="engine-eval-fill"></div>
+                    <span class="engine-eval-score" id="engine-eval-score">+9.9</span>
+                </div>
+
+                <div class="holo-photo-stage" id="holo-photo-stage">
+                    <button class="holo-nav-btn prev" onclick="stepPhoto(-1)" aria-label="Previous Move">‹</button>
+                    <img id="main-gallery-img" src="" alt="Dimension Memory" onclick="openPhotoLightbox()" title="Click to enlarge fullscreen">
+                    <button class="holo-nav-btn next" onclick="stepPhoto(1)" aria-label="Next Move">›</button>
+                </div>
+
+                <div class="move-log-sidebar">
+                    <div>
+                        <span class="mono-tag" id="gal-move-code" style="margin-bottom:4px;">1. e4 · KING'S FILE</span>
+                        <h3 class="cinzel-heading" id="gal-chapter-title" style="font-size:22px; margin-bottom:4px;">HIM</h3>
+                        <p id="gal-chapter-sub" style="font-size:11.5px; color:var(--silver-mid); line-height:1.5;">
+                            Calm calculation, sharp instincts, and always in his own orbit.
+                        </p>
+                    </div>
+
+                    <div class="move-list-box" id="move-list-box"></div>
+
+                    <div style="padding-top:10px; border-top:1px solid rgba(186,230,253,0.2);">
+                        <p id="gal-photo-caption" style="font-size:12.5px; color:#ffffff; font-style:italic; margin-bottom:12px; min-height:36px;"></p>
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-tactical" style="flex:1; padding:9px; font-size:9.5px;" onclick="stepDimensionChapter(-1)">← PREV</button>
+                            <button class="btn-tactical" style="flex:1; padding:9px; font-size:9.5px;" onclick="stepDimensionChapter(1)">NEXT →</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="multiverse-grid-matrix" id="multiverse-grid-matrix"></div>
+        </div>
+    </section>
+
+    <!-- DIMENSION 5: MATE-IN-1 CHESS PUZZLE -->
+    <section class="dimension-screen" id="dim-puzzle">
+        <div class="puzzle-card">
+            <span class="mono-tag">⚔ GRANDMASTER TACTICAL CHALLENGE · MATE IN 1</span>
+            <h2 class="cinzel-heading" style="font-size: clamp(22px, 5vw, 36px); margin-bottom: 6px;">
+                DELIVER CHECKMATE TO UNLOCK THE FINALE
+            </h2>
+            <p id="puzzle-status-text" style="font-size: 13px; color: var(--silver-mid); max-width: 500px; margin: 0 auto 10px;">
+                White to move: Tap your glowing Silver Queen (<strong style="color:#fff;">♕ on f5</strong>) and move her to <strong style="color:var(--accent-ice);">f7</strong> (<code style="color:var(--accent-cyan);">Qxf7#</code>) supported by the Bishop!
+            </p>
+
+            <div class="mini-puzzle-board" id="mini-puzzle-board"></div>
+
+            <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
+                <button class="btn-tactical" onclick="resetChessPuzzle()" style="padding:10px 18px; font-size:10px;">
+                    RESET BOARD ↺
+                </button>
+                <button class="btn-tactical" onclick="switchDimension('dim-cake')" style="padding:10px 18px; font-size:10px;">
+                    SKIP TO BIRTHDAY CAKE 🎂 →
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIMENSION 6: BIRTHDAY CAKE -->
+    <section class="dimension-screen" id="dim-cake">
+        <canvas id="confetti-canvas"></canvas>
+
+        <div class="puzzle-card" style="max-width:600px;">
+            <span class="mono-tag">♚ CHECKMATE · 18 DECEMBER · LEVEL UP ♚</span>
+            <h2 class="cinzel-heading" style="font-size: clamp(26px, 6vw, 44px);">
+                HAPPY BIRTHDAY, RAHUL!
+            </h2>
+
+            <div class="cake-wrap">
+                <button class="candle-btn" id="candle-trigger" onclick="blowCandleAndFinish()" title="Tap to extinguish the flame">
+                    <span class="candle-flame"></span>
+                    <span class="candle-stick"></span>
+                    <span class="smoke-puff"></span>
+                    <span class="smoke-puff"></span>
+                    <span class="smoke-puff"></span>
+                </button>
+
+                <div class="cake-tier-top">
+                    <span class="cake-name-script">RAHUL KR</span>
+                    <span class="cake-sub-year">♚ 18.12.2002 ♚</span>
+                </div>
+
+                <div class="cake-tier-bottom"></div>
+                <div class="cake-stand"></div>
+            </div>
+
+            <p id="cake-status-msg" style="color: var(--accent-ice); font-family:'JetBrains Mono',monospace; font-size: 11px; letter-spacing: 1.5px; margin-bottom: 18px;">
+                [ TAP THE FLAME TO MAKE YOUR BIRTHDAY MOVE ✨ ]
+            </p>
+
+            <button class="btn-tactical" onclick="blowCandleAndFinish()">
+                EXTINGUISH FLAME &amp; CELEBRATE ♚ →
+            </button>
+        </div>
+    </section>
+
+   <!-- DIMENSION 7: FINALE (BHAIYA + CURSIVE WISH + LOCAL VIDEO) -->
+    <section class="dimension-screen" id="dim-finale">
+        <div class="finale-wish-card" style="max-width:720px;">
+            <span class="mono-tag">✦ GRANDMASTER VICTORY · 18 DECEMBER ✦</span>
+            <div style="font-size: 40px; color: var(--accent-cyan); margin: 4px 0 8px; text-shadow: 0 0 30px var(--accent-glow);">♚</div>
+            <h2 class="cinzel-heading" style="font-size: clamp(24px, 5.5vw, 42px); margin-bottom: 16px;">
+                HAPPY BIRTHDAY, BHAIYA!
+            </h2>
+
+            <p style="font-family:'Dancing Script', cursive; font-size: clamp(24px, 4.5vw, 32px); line-height: 1.55; color: #f8fafc; margin: 0 auto 22px; max-width: 560px; text-shadow: 0 0 18px rgba(56,189,248,0.28);">
+                Happy Birthday, Bhaiya.<br>
+                May you achieve so many great things in life, and may this new year bring you endless happiness, peace, and success.
+            </p>
+
+            <!-- LOCAL SAVED WISH VIDEO PLAYER -->
+            <div style="width:100%; max-width:380px; margin:0 auto 20px; border-radius:12px; overflow:hidden; border:1px solid var(--accent-cyan); box-shadow:0 0 24px var(--accent-glow); background:#020612;">
+                <video controls playsinline style="width:100%; display:block; max-height:280px;">
+                    <source src="./letter/wish.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="portal-stats-strip" style="margin: 0 0 18px;">
+                <div class="stat-chip">STATUS: <strong>UNDEFEATED</strong></div>
+                <div class="stat-chip">NEXT MOVE: <strong>BEST YEAR YET</strong></div>
+            </div>
+
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn-tactical" onclick="switchDimension('dim-history')" style="padding:10px 18px; font-size:10px;">
+                    ✦ WHAT HAPPENED ON 18 DEC 2002
+                </button>
+                <button class="btn-tactical" onclick="switchDimension('dim-board')" style="padding:10px 18px; font-size:10px;">
+                    RETURN TO 3D CHESSBOARD ♚
+                </button>
+                <button class="btn-tactical" onclick="switchDimension('dim-gallery')" style="padding:10px 18px; font-size:10px;">
+                    BROWSE ARCHIVES ⊞
+                </button>
+            </div>
+        </div>
+    </section>
+    <!-- DIMENSION 8: 18 DECEMBER 2002 · UNIVERSE, WORLD & INDIA -->
+    <section class="dimension-screen" id="dim-history">
+        <div style="width:100%; max-width:1040px; text-align:center;">
+            <span class="mono-tag">✦ TIME CAPSULE · WEDNESDAY, 18 DECEMBER 2002 ✦</span>
+            <h2 class="cinzel-heading" style="font-size: clamp(22px, 5vw, 38px); margin-bottom: 18px;">
+                THE DAY THE KING SPAWNED
+            </h2>
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; text-align:left; margin-bottom:22px;">
+                <!-- UNIVERSE CARD -->
+                <div style="padding:20px; border-radius:14px; background:var(--glass-bg); border:1px solid var(--glass-border); backdrop-filter:blur(14px); box-shadow:0 12px 35px rgba(0,0,0,0.7), 0 0 22px var(--accent-glow);">
+                    <span class="mono-tag" style="margin-bottom:6px;">🌌 IN THE UNIVERSE</span>
+                    <h3 class="cinzel-heading" style="font-size:17px; margin-bottom:10px;">COSMIC DISCOVERIES</h3>
+                    <ul style="font-size:13px; line-height:1.65; color:var(--silver-mid); padding-left:18px;">
+                        <li><strong style="color:#fff;">RCW 38 Star Cluster:</strong> NASA’s Chandra X-ray Observatory released the image of a mysterious glowing X-ray cloud inside a young star-forming region 6,000 light-years away.</li>
+                        <li><strong style="color:#fff;">Jupiter’s Moon Io:</strong> NASA’s Astronomy Picture of the Day featured the erupting volcano <em>Culann Patera</em> on Io.</li>
+                        <li><strong style="color:#fff;">Cassini Mission:</strong> The Cassini spacecraft beamed back live telemetry to Earth on its journey to Saturn.</li>
+                    </ul>
+                </div>
+
+                <!-- INDIA CARD -->
+                <div style="padding:20px; border-radius:14px; background:var(--glass-bg); border:1px solid var(--glass-border); backdrop-filter:blur(14px); box-shadow:0 12px 35px rgba(0,0,0,0.7), 0 0 22px var(--accent-glow);">
+                    <span class="mono-tag" style="margin-bottom:6px;">🇮🇳 IN INDIA</span>
+                    <h3 class="cinzel-heading" style="font-size:17px; margin-bottom:10px;">2002 SNAPSHOT</h3>
+                    <ul style="font-size:13px; line-height:1.65; color:var(--silver-mid); padding-left:18px;">
+                        <li><strong style="color:#fff;">Gold Price Nostalgia:</strong> On 18 Dec 2002, gold prices in India made headlines by crossing just <strong>₹5,500</strong>.</li>
+                        <li><strong style="color:#fff;">Poll Reforms:</strong> The Lok Sabha took its first major step toward electoral/poll reforms.</li>
+                        <li><strong style="color:#fff;">Auspicious Day:</strong> It was a Wednesday in Margashirsha with <em>Sarvartha Siddhi Yoga</em> lasting all day.</li>
+                    </ul>
+                </div>
+
+                <!-- WORLD CARD -->
+                <div style="padding:20px; border-radius:14px; background:var(--glass-bg); border:1px solid var(--glass-border); backdrop-filter:blur(14px); box-shadow:0 12px 35px rgba(0,0,0,0.7), 0 0 22px var(--accent-glow);">
+                    <span class="mono-tag" style="margin-bottom:6px;">🌍 IN THE WORLD</span>
+                    <h3 class="cinzel-heading" style="font-size:17px; margin-bottom:10px;">GLOBAL VIBES</h3>
+                    <ul style="font-size:13px; line-height:1.65; color:var(--silver-mid); padding-left:18px;">
+                        <li><strong style="color:#fff;">Global Headlines:</strong> South Asian diplomacy and big international summits dominated news cycles around the globe.</li>
+                        <li><strong style="color:#fff;">Tech Era:</strong> Dial-up internet, CD players, and brick phones were ruling the world—a very different game board than today.</li>
+                        <li><strong style="color:#fff;">Player 1 Entered:</strong> Out of all the noise on Earth that day, the best move happened in Darbhanga.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+                <button class="btn-tactical" onclick="switchDimension('dim-finale')">← BACK TO BIRTHDAY WISH</button>
+                <button class="btn-tactical" onclick="switchDimension('dim-board')">3D CHESSBOARD ♚</button>
+            </div>
+        </div>
+    </section>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      /* 0. PASSWORD LOCK GATE & SFX */
+      const VAULT_PASSKEY = "Rahul@2002";
+
+      let sfxCtx = null;
+      function playChessSfx(type = "move") {
+          try {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return;
+              if (!sfxCtx) sfxCtx = new AudioCtx();
+              if (sfxCtx.state === "suspended") sfxCtx.resume();
+              const now = sfxCtx.currentTime;
+              const osc = sfxCtx.createOscillator();
+              const gain = sfxCtx.createGain();
+
+              if (type === "unlock") {
+                  osc.type = "triangle";
+                  osc.frequency.setValueAtTime(392, now);
+                  osc.frequency.exponentialRampToValueAtTime(784, now + 0.18);
+                  gain.gain.setValueAtTime(0.08, now);
+                  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+              } else if (type === "error") {
+                  osc.type = "sawtooth";
+                  osc.frequency.setValueAtTime(160, now);
+                  osc.frequency.linearRampToValueAtTime(110, now + 0.16);
+                  gain.gain.setValueAtTime(0.05, now);
+                  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+              } else if (type === "mate") {
+                  osc.type = "triangle";
+                  osc.frequency.setValueAtTime(523.25, now);
+                  osc.frequency.setValueAtTime(659.25, now + 0.1);
+                  osc.frequency.setValueAtTime(783.99, now + 0.22);
+                  gain.gain.setValueAtTime(0.11, now);
+                  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+              } else {
+                  osc.type = "sine";
+                  osc.frequency.setValueAtTime(310, now);
+                  osc.frequency.exponentialRampToValueAtTime(190, now + 0.06);
+                  gain.gain.setValueAtTime(0.06, now);
+                  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+              }
+
+              osc.connect(gain);
+              gain.connect(sfxCtx.destination);
+              osc.start(now);
+              osc.stop(now + 0.7);
+          } catch (e) {}
+      }
+
+      function toggleVaultPassVisibility() {
+          const inp = document.getElementById("vault-pass-input");
+          const lbl = document.getElementById("lock-eye-lbl");
+          if (!inp || !lbl) return;
+          const isPwd = inp.type === "password";
+          inp.type = isPwd ? "text" : "password";
+          lbl.textContent = isPwd ? "HIDE" : "SHOW";
+      }
+
+      function unlockKingsVault() {
+          const inp = document.getElementById("vault-pass-input");
+          const err = document.getElementById("lock-error-msg");
+          const card = document.getElementById("lock-card-box");
+          const overlay = document.getElementById("password-lock-screen");
+          if (!inp) return;
+
+          if (inp.value.trim() === VAULT_PASSKEY) {
+              playChessSfx("unlock");
+              if (err) err.textContent = "";
+              if (overlay) overlay.classList.add("unlocked");
+              if (!isMusicPlaying) toggleCosmicAudio(true);
+          } else {
+              playChessSfx("error");
+              if (err) err.textContent = "Invalid passkey. Hint: First Name + @ + Birth Year";
+              if (card) {
+                  card.classList.remove("shake");
+                  void card.offsetWidth;
+                  card.classList.add("shake");
+              }
+          }
+      }
+
+      /* 1. BACKGROUND PARTICLES & CHESS GLYPHS */
+      const bgCanvas = document.getElementById("multiverse-bg-canvas");
+      const bgCtx = bgCanvas.getContext("2d");
+      let bgParticles = [];
+      let bgGlyphs = [];
+      const chessSymbols = ["♚", "♛", "♜", "♝", "♞", "♙"];
+
+      function initBgParticles() {
+          bgCanvas.width = window.innerWidth;
+          bgCanvas.height = window.innerHeight;
+          const pCount = window.innerWidth < 768 ? 38 : 62;
+          bgParticles = Array.from({ length: pCount }, () => ({
+              x: Math.random() * bgCanvas.width,
+              y: Math.random() * bgCanvas.height,
+              vx: (Math.random() - 0.5) * 0.42,
+              vy: (Math.random() - 0.5) * 0.42,
+              r: Math.random() * 1.7 + 0.6
+          }));
+          bgGlyphs = Array.from({ length: 12 }, () => ({
+              x: Math.random() * bgCanvas.width,
+              y: Math.random() * bgCanvas.height,
+              vy: -(Math.random() * 0.22 + 0.08),
+              vx: (Math.random() - 0.5) * 0.1,
+              size: Math.random() * 20 + 16,
+              alpha: Math.random() * 0.08 + 0.03,
+              char: chessSymbols[Math.floor(Math.random() * chessSymbols.length)]
+          }));
+      }
+
+      function animateBgParticles() {
+          if (document.hidden) {
+              requestAnimationFrame(animateBgParticles);
+              return;
+          }
+          bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+          const isBlitz = document.body.classList.contains("blitz-mode");
+          const lineRgb = isBlitz ? "168, 85, 247" : "56, 189, 248";
+
+          bgGlyphs.forEach(g => {
+              g.x += g.vx;
+              g.y += g.vy;
+              if (g.y < -40) {
+                  g.y = bgCanvas.height + 40;
+                  g.x = Math.random() * bgCanvas.width;
+              }
+              bgCtx.font = `${g.size}px serif`;
+              bgCtx.fillStyle = `rgba(${lineRgb}, ${g.alpha})`;
+              bgCtx.fillText(g.char, g.x, g.y);
+          });
+
+          bgParticles.forEach((p, i) => {
+              p.x += p.vx;
+              p.y += p.vy;
+              if (p.x < 0 || p.x > bgCanvas.width) p.vx *= -1;
+              if (p.y < 0 || p.y > bgCanvas.height) p.vy *= -1;
+
+              bgCtx.beginPath();
+              bgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              bgCtx.fillStyle = "rgba(248, 250, 252, 0.68)";
+              bgCtx.fill();
+
+              for (let j = i + 1; j < bgParticles.length; j++) {
+                  const p2 = bgParticles[j];
+                  const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                  if (dist < 125) {
+                      bgCtx.beginPath();
+                      bgCtx.moveTo(p.x, p.y);
+                      bgCtx.lineTo(p2.x, p2.y);
+                      bgCtx.strokeStyle = `rgba(${lineRgb}, ${(1 - dist / 125) * 0.2})`;
+                      bgCtx.lineWidth = 1;
+                      bgCtx.stroke();
+                  }
+              }
+          });
+          requestAnimationFrame(animateBgParticles);
+      }
+
+      window.addEventListener("resize", initBgParticles);
+      initBgParticles();
+      animateBgParticles();
+
+      /* 1B. 3D MOUSE PARALLAX TILT */
+      let tiltTicking = false;
+      let targetTiltX = 0, targetTiltY = 0;
+
+      document.addEventListener("mousemove", (e) => {
+          targetTiltX = ((e.clientX / window.innerWidth) * 2 - 1) * 5;
+          targetTiltY = -((e.clientY / window.innerHeight) * 2 - 1) * 5;
+          if (!tiltTicking) {
+              tiltTicking = true;
+              requestAnimationFrame(() => {
+                  document.documentElement.style.setProperty("--tilt-x", `${targetTiltX.toFixed(2)}deg`);
+                  document.documentElement.style.setProperty("--tilt-y", `${targetTiltY.toFixed(2)}deg`);
+                  tiltTicking = false;
+              });
+          }
+      });
+
+      /* 2. THEME SWITCHER & PLAYLIST ENGINE */
+      function toggleAmbivertMode() {
+          document.body.classList.toggle("blitz-mode");
+          playChessSfx("move");
+          const isBlitz = document.body.classList.contains("blitz-mode");
+          const lbl = document.getElementById("mode-label");
+          if (lbl) lbl.textContent = isBlitz ? "BLITZ ⚡" : "TACTICAL";
+      }
+
+      const playlistFiles = ["song-1.mp3", "song-2.mp3", "song-3.mp3", "song-4.mp3", "song-5.mp3"];
+      let currentTrackIdx = 0;
+      let bgFolderPrefix = "./letter/";
+      let isMusicPlaying = false;
+      let fadeTimer = null;
+      const TARGET_BG_VOL = 0.42;
+
+      const bgPlayer = new Audio();
+      bgPlayer.volume = 0;
+
+      let audioCtx = null;
+      let synthInterval = null;
+
+      function playSynthChord(freq = 220, dur = 3.8, vol = 0.08) {
+          if (!isMusicPlaying) return;
+          try {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!audioCtx && AudioCtx) audioCtx = new AudioCtx();
+              if (!audioCtx) return;
+              if (audioCtx.state === "suspended") audioCtx.resume();
+
+              const now = audioCtx.currentTime;
+              const osc = audioCtx.createOscillator();
+              const gain = audioCtx.createGain();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(freq, now);
+              gain.gain.setValueAtTime(0.001, now);
+              gain.gain.linearRampToValueAtTime(vol, now + 0.4);
+              gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+              osc.connect(gain);
+              gain.connect(audioCtx.destination);
+              osc.start(now);
+              osc.stop(now + dur + 0.1);
+          } catch (e) {}
+      }
+
+      function startFallbackSynthLoop() {
+          if (synthInterval) clearInterval(synthInterval);
+          const notes = [220.00, 261.63, 293.66, 329.63, 392.00, 440.00];
+          let step = 0;
+          playSynthChord(notes[0]);
+          synthInterval = setInterval(() => {
+              if (!isMusicPlaying) return;
+              playSynthChord(notes[step % notes.length]);
+              step++;
+          }, 2600);
+      }
+
+      function loadAndPlayTrack(index, shouldPlay = true) {
+          currentTrackIdx = (index + playlistFiles.length) % playlistFiles.length;
+          bgPlayer.src = bgFolderPrefix + playlistFiles[currentTrackIdx];
+          bgPlayer.onerror = () => {
+              if (bgFolderPrefix === "./letter/") {
+                  bgFolderPrefix = "../letter/";
+                  bgPlayer.src = bgFolderPrefix + playlistFiles[currentTrackIdx];
+                  if (shouldPlay && isMusicPlaying) smoothFadeIn();
+              } else if (isMusicPlaying) {
+                  startFallbackSynthLoop();
+              }
+          };
+          if (shouldPlay && isMusicPlaying) smoothFadeIn();
+      }
+
+      function smoothFadeIn() {
+          if (fadeTimer) clearInterval(fadeTimer);
+          bgPlayer.volume = 0.02;
+          bgPlayer.play().then(() => {
+              if (synthInterval) clearInterval(synthInterval);
+          }).catch(() => startFallbackSynthLoop());
+
+          fadeTimer = setInterval(() => {
+              if (!isMusicPlaying || bgPlayer.paused) {
+                  clearInterval(fadeTimer);
+                  return;
+              }
+              if (bgPlayer.volume < TARGET_BG_VOL - 0.03) bgPlayer.volume += 0.025;
+              else {
+                  bgPlayer.volume = TARGET_BG_VOL;
+                  clearInterval(fadeTimer);
+              }
+          }, 120);
+      }
+
+      function smoothFadeOut(onComplete) {
+          if (synthInterval) clearInterval(synthInterval);
+          if (fadeTimer) clearInterval(fadeTimer);
+          fadeTimer = setInterval(() => {
+              if (bgPlayer.volume > 0.04) bgPlayer.volume -= 0.04;
+              else {
+                  bgPlayer.volume = 0;
+                  bgPlayer.pause();
+                  clearInterval(fadeTimer);
+                  if (onComplete) onComplete();
+              }
+          }, 60);
+      }
+
+      bgPlayer.addEventListener("ended", () => loadAndPlayTrack(currentTrackIdx + 1, true));
+
+      function nextBgTrack() {
+          playChessSfx("move");
+          if (!isMusicPlaying) toggleCosmicAudio(true);
+          const nextIdx = (currentTrackIdx + 1) % playlistFiles.length;
+          const skipLbl = document.getElementById("hud-skip-label");
+          if (skipLbl) skipLbl.textContent = `SONG ${nextIdx + 1}`;
+          smoothFadeOut(() => loadAndPlayTrack(nextIdx, true));
+      }
+
+      function toggleCosmicAudio(forceStart = false) {
+          isMusicPlaying = forceStart ? true : !isMusicPlaying;
+          const btn = document.getElementById("hud-music-btn");
+          const label = document.getElementById("hud-music-label");
+
+          if (isMusicPlaying) {
+              if (!bgPlayer.src) loadAndPlayTrack(0, true);
+              else smoothFadeIn();
+              if (btn) btn.classList.add("playing");
+              if (label) label.textContent = "AUDIO ON";
+          } else {
+              smoothFadeOut();
+              if (btn) btn.classList.remove("playing");
+              if (label) label.textContent = "AUDIO OFF";
+          }
+      }
+
+      /* 3. DIMENSION ROUTER & 3D ISOMETRIC CHESSBOARD */
+      let radarAnimId = null;
+      let autoGeoTimer = null;
+
+      function switchDimension(targetId) {
+          playChessSfx("move");
+          document.querySelectorAll(".dimension-screen").forEach(s => s.classList.remove("active-screen"));
+          const target = document.getElementById(targetId);
+          if (target) target.classList.add("active-screen");
+
+          const inChessWorld = targetId !== "dim-intro" && targetId !== "dim-origin";
+          document.body.classList.toggle("chess-world-active", inChessWorld);
+
+          document.querySelectorAll(".dock-btn").forEach(btn => {
+              btn.classList.toggle("active", btn.getAttribute("data-target") === targetId);
+          });
+
+          const backBtn = document.getElementById("hud-back-btn");
+          if (backBtn) backBtn.classList.toggle("hidden", targetId === "dim-intro" || targetId === "dim-board");
+
+          if (targetId === "dim-origin") {
+              setTimeout(() => {
+                  startAstrolabeSkyAnimation();
+                  initLeafletJourney();
+              }, 120);
+          } else {
+              if (radarAnimId) {
+                  cancelAnimationFrame(radarAnimId);
+                  radarAnimId = null;
+              }
+              if (autoGeoTimer) {
+                  clearInterval(autoGeoTimer);
+                  autoGeoTimer = null;
+              }
+          }
+
+          if (targetId === "dim-gallery") setTimeout(renderCurrentAlbum, 60);
+          if (targetId === "dim-puzzle") resetChessPuzzle();
+          if (targetId === "dim-cake") resetCakeCandleState();
+      }
+
+      function enterMultiverseBoard() {
+          if (!isMusicPlaying) toggleCosmicAudio(true);
+          switchDimension("dim-board");
+      }
+
+      const boardPieces = [
+          {
+              id: 0, row: 4, col: 4, coord: "SQUARE e4", glyph: "♚", tag: "HIM",
+              notation: "MOVE 1. e4 · THE KING'S FILE",
+              title: "♚ HIM · THE MAIN CHARACTER",
+              desc: "Calm calculation, sharp engineering mind, and always three moves ahead. Explore his solo archive and signature vibe.",
+              btnText: "OPEN 'HIM' ARCHIVE →",
+              action: () => openGalleryDimension(0),
+              pathSquares: [[3,4], [2,4], [4,3], [4,5]]
+          },
+          {
+              id: 1, row: 2, col: 5, coord: "SQUARE f6", glyph: "♞", tag: "MEDALS",
+              notation: "MOVE 2. Nf6 · COLLEGE CHESS MEDALLIST",
+              title: "♞ ACHIEVEMENTS & CHESS MEDALS",
+              desc: "Some victories are measured in medals, others in the moves it took to get there. Explore his college chess achievements.",
+              btnText: "OPEN ACHIEVEMENTS ARCHIVE →",
+              action: () => openGalleryDimension(1),
+              pathSquares: [[0,4], [0,6], [4,4], [4,6]]
+          },
+          {
+              id: 2, row: 6, col: 0, coord: "SQUARE a2", glyph: "♜", tag: "MOMENTS",
+              notation: "MOVE 3. Ra2 · TIMELINE ARCHIVE",
+              title: "♜ GOOD MOMENTS & THROWBACKS",
+              desc: "From early days in Darbhanga to college memories and good times worth replaying.",
+              btnText: "OPEN GOOD MOMENTS →",
+              action: () => openGalleryDimension(2),
+              pathSquares: [[5,0], [4,0], [3,0], [6,1], [6,2]]
+          },
+          {
+              id: 3, row: 5, col: 2, coord: "SQUARE c3", glyph: "♝", tag: "US",
+              notation: "MOVE 4. Bc3 · CO-OP DUO",
+              title: "♝ US · 4 YEARS AHEAD",
+              desc: "Disagreeing over random things, teasing for no reason, and solid backup when it counts.",
+              btnText: "OPEN 'US' ARCHIVE →",
+              action: () => openGalleryDimension(3),
+              pathSquares: [[4,3], [3,4], [2,5], [6,1]]
+          },
+          {
+              id: 4, row: 3, col: 6, coord: "SQUARE g5", glyph: "♙", tag: "VIBES",
+              notation: "MOVE 5. g5 · AMBIVERT & MUSIC",
+              title: "♙ LITTLE THINGS & VIBE",
+              desc: "Headphones on, playlist locked in, surviving engineering semesters, and everyday quirks.",
+              btnText: "OPEN LITTLE THINGS →",
+              action: () => openGalleryDimension(4),
+              pathSquares: [[2,6], [1,6]]
+          },
+          {
+              id: 5, row: 1, col: 2, coord: "SQUARE c7", glyph: "✦", tag: "2002 MAP",
+              notation: "ORIGIN · 18 DEC 2002 · DARBHANGA",
+              title: "✦ 18 DEC 2002 SKY & SATELLITE MAP",
+              desc: "View the approximate sky over Darbhanga on 18 December 2002 and zoom down to Andauli Village via satellite.",
+              btnText: "LAUNCH 2002 SKY & MAP →",
+              action: () => switchDimension("dim-origin"),
+              pathSquares: [[1,3], [1,4], [2,2]]
+          }
+      ];
+
+      let selectedPieceIdx = 0;
+
+      function buildIsometricChessboard() {
+          const boardEl = document.getElementById("iso-chessboard");
+          if (!boardEl) return;
+          boardEl.innerHTML = "";
+          const activePiece = boardPieces[selectedPieceIdx];
+
+          for (let r = 0; r < 8; r++) {
+              for (let c = 0; c < 8; c++) {
+                  const sq = document.createElement("div");
+                  sq.className = `board-sq ${(r + c) % 2 === 0 ? "sq-light" : "sq-dark"}`;
+                  if (activePiece && activePiece.pathSquares.some(([pr, pc]) => pr === r && pc === c)) {
+                      sq.classList.add("tactical-path");
+                  }
+
+                  const pieceHere = boardPieces.find(p => p.row === r && p.col === c);
+                  if (pieceHere) {
+                      sq.classList.add("has-piece");
+                      if (pieceHere.id === selectedPieceIdx) sq.classList.add("active-piece-sq");
+                      sq.innerHTML = `
+                          <div class="iso-piece-stand">
+                              <span class="iso-piece-glyph">${pieceHere.glyph}</span>
+                              <span class="iso-piece-tag">${pieceHere.tag}</span>
+                          </div>`;
+                      sq.onclick = () => {
+                          if (selectedPieceIdx === pieceHere.id) pieceHere.action();
+                          else selectBoardPiece(pieceHere.id);
+                      };
+                  }
+                  boardEl.appendChild(sq);
+              }
+          }
+      }
+
+      function selectBoardPiece(idx) {
+          playChessSfx("move");
+          selectedPieceIdx = idx;
+          const p = boardPieces[idx];
+          if (!p) return;
+          document.getElementById("insp-notation").textContent = p.notation;
+          document.getElementById("insp-coord").textContent = p.coord;
+          document.getElementById("insp-title").textContent = p.title;
+          document.getElementById("insp-desc").textContent = p.desc;
+          document.getElementById("insp-launch-btn").innerHTML = `${p.btnText}`;
+          document.querySelectorAll(".piece-chip-btn").forEach((btn, i) => btn.classList.toggle("active", i === idx));
+          buildIsometricChessboard();
+      }
+
+      function launchSelectedDimension() {
+          const p = boardPieces[selectedPieceIdx];
+          if (p && p.action) p.action();
+      }
+
+      buildIsometricChessboard();
+
+      /* 4. SKY RADAR, UNIVERSE WARP & AUTO-ZOOM MAP */
+      let radarAngle = 0;
+      const radarStars = Array.from({ length: 34 }, () => ({
+          angle: Math.random() * Math.PI * 2,
+          dist: Math.random() * 0.92,
+          r: Math.random() * 1.4 + 0.5,
+          phase: Math.random() * Math.PI * 2
+      }));
+
+      function startAstrolabeSkyAnimation() {
+          const cvs = document.getElementById("sky-canvas");
+          if (!cvs) return;
+          const ctx = cvs.getContext("2d");
+          const size = 270;
+          cvs.width = size;
+          cvs.height = size;
+          const cx = size / 2, cy = size / 2, r = size * 0.42;
+
+          const bodies = [
+              { name: "Sun", color: "#ffffff", x: cx + r * 0.08, y: cy + r * 0.34, r: 6, ox: -12, oy: 15 },
+              { name: "Mercury", color: "#cbd5e1", x: cx + r * 0.36, y: cy + r * 0.44, r: 4, ox: 7, oy: 4 },
+              { name: "Venus", color: "#f8fafc", x: cx - r * 0.38, y: cy + r * 0.16, r: 4.8, ox: -40, oy: 4 },
+              { name: "Mars", color: "#93c5fd", x: cx - r * 0.22, y: cy + r * 0.54, r: 4.5, ox: -34, oy: 12 },
+              { name: "Jupiter", color: "#e2e8f0", x: cx - r * 0.48, y: cy - r * 0.28, r: 5, ox: 8, oy: 4 },
+              { name: "Saturn", color: "#cbd5e1", x: cx + r * 0.04, y: cy - r * 0.62, r: 4.5, ox: -20, oy: -9 },
+              { name: "Moon", color: "#38bdf8", x: cx + r * 0.38, y: cy - r * 0.44, r: 5.8, ox: 8, oy: 4 }
+          ];
+
+          if (radarAnimId) cancelAnimationFrame(radarAnimId);
+
+          function renderFrame(ts) {
+              if (document.hidden) {
+                  radarAnimId = requestAnimationFrame(renderFrame);
+                  return;
+              }
+              ctx.clearRect(0, 0, size, size);
+              const isBlitz = document.body.classList.contains("blitz-mode");
+              const themeRgb = isBlitz ? "168, 85, 247" : "56, 189, 248";
+
+              radarStars.forEach(s => {
+                  const alpha = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(ts * 0.002 + s.phase));
+                  ctx.beginPath();
+                  ctx.arc(cx + Math.cos(s.angle) * r * s.dist, cy + Math.sin(s.angle) * r * s.dist, s.r, 0, Math.PI * 2);
+                  ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                  ctx.fill();
+              });
+
+              [1, 0.7, 0.4].forEach(s => {
+                  ctx.beginPath();
+                  ctx.arc(cx, cy, r * s, 0, Math.PI * 2);
+                  ctx.strokeStyle = `rgba(${themeRgb}, 0.32)`;
+                  ctx.stroke();
+              });
+
+              ctx.beginPath();
+              ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+              ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+              ctx.strokeStyle = "rgba(186, 230, 253, 0.18)";
+              ctx.stroke();
+
+              radarAngle = (radarAngle + 0.015) % (Math.PI * 2);
+              ctx.save();
+              ctx.translate(cx, cy);
+              ctx.rotate(radarAngle);
+              const grad = ctx.createLinearGradient(0, 0, r, 0);
+              grad.addColorStop(0, `rgba(${themeRgb}, 0.0)`);
+              grad.addColorStop(1, `rgba(${themeRgb}, 0.35)`);
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.arc(0, 0, r, -0.35, 0);
+              ctx.closePath();
+              ctx.fillStyle = grad;
+              ctx.fill();
+              ctx.restore();
+
+              bodies.forEach(p => {
+                  ctx.beginPath();
+                  ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                  ctx.fillStyle = p.color;
+                  ctx.shadowColor = p.color;
+                  ctx.shadowBlur = 14;
+                  ctx.fill();
+                  ctx.shadowBlur = 0;
+
+                  ctx.font = "600 9.5px 'JetBrains Mono', monospace";
+                  ctx.fillStyle = "#ffffff";
+                  ctx.fillText(p.name, p.x + p.ox, p.y + p.oy);
+              });
+
+              radarAnimId = requestAnimationFrame(renderFrame);
+          }
+
+          radarAnimId = requestAnimationFrame(renderFrame);
+      }
+
+      function triggerUniverseWarp(duration = 1300) {
+          const cvs = document.getElementById("universe-warp-canvas");
+          if (!cvs) return;
+          const ctx = cvs.getContext("2d");
+          cvs.width = cvs.offsetWidth || 500;
+          cvs.height = cvs.offsetHeight || 290;
+          cvs.classList.add("warping");
+
+          const stars = Array.from({ length: 80 }, () => ({
+              x: (Math.random() - 0.5) * cvs.width,
+              y: (Math.random() - 0.5) * cvs.height,
+              z: Math.random() * cvs.width
+          }));
+
+          const start = performance.now();
+          function warpFrame(now) {
+              const elapsed = now - start;
+              ctx.fillStyle = "rgba(2, 6, 18, 0.32)";
+              ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+              const cx = cvs.width / 2;
+              const cy = cvs.height / 2;
+              const isBlitz = document.body.classList.contains("blitz-mode");
+              ctx.strokeStyle = isBlitz ? "#c084fc" : "#38bdf8";
+
+              stars.forEach(s => {
+                  s.z -= 26;
+                  if (s.z <= 1) s.z = cvs.width;
+                  const px = (s.x / s.z) * 140 + cx;
+                  const py = (s.y / s.z) * 140 + cy;
+                  const px2 = (s.x / (s.z + 32)) * 140 + cx;
+                  const py2 = (s.y / (s.z + 32)) * 140 + cy;
+
+                  ctx.lineWidth = Math.max(0.8, (1 - s.z / cvs.width) * 2.4);
+                  ctx.beginPath();
+                  ctx.moveTo(px2, py2);
+                  ctx.lineTo(px, py);
+                  ctx.stroke();
+              });
+
+              if (elapsed < duration) {
+                  requestAnimationFrame(warpFrame);
+              } else {
+                  cvs.classList.remove("warping");
+                  ctx.clearRect(0, 0, cvs.width, cvs.height);
+              }
+          }
+          requestAnimationFrame(warpFrame);
+      }
+
+      let leafletMap = null;
+      let geoStepIndex = 0;
+      let birthplaceMarker = null;
+
+      const geoTiers = [
+          { kicker: "UNIVERSE LOCK · 1/6", title: "DEEP SPACE · UNIVERSE", desc: "Tracing 18 Dec 2002 coordinates across the cosmos toward Earth.", lat: 22.0, lng: 79.0, zoom: 2, btn: "WARP TO EARTH →" },
+          { kicker: "SATELLITE LOCK · 2/6", title: "PLANET EARTH", desc: "Atmospheric entry locked onto South Asia.", lat: 22.5, lng: 79.5, zoom: 3, btn: "ZOOM TO INDIA →" },
+          { kicker: "SATELLITE LOCK · 3/6", title: "INDIA", desc: "Descending toward the northern plains of India.", lat: 23.8, lng: 83.0, zoom: 5, btn: "ZOOM TO BIHAR →" },
+          { kicker: "SATELLITE LOCK · 4/6", title: "BIHAR", desc: "Entering North Bihar — Mithila region.", lat: 25.85, lng: 85.85, zoom: 7, btn: "ZOOM TO DARBHANGA →" },
+          { kicker: "SATELLITE LOCK · 5/6", title: "DARBHANGA", desc: "Approaching Darbhanga District coordinates.", lat: 26.15, lng: 85.90, zoom: 10, btn: "LOCK ANDAULI VILLAGE →" },
+          { kicker: "TARGET LOCKED · 6/6", title: "ANDAULI · DARBHANGA", desc: "Exact Origin Locked: Andauli Village, Darbhanga, Bihar (26.08°N, 86.02°E) · 18 Dec 2002.", lat: 26.08, lng: 86.02, zoom: 14, btn: "ENTER CHESS WORLD →" }
+      ];
+
+      function initLeafletJourney() {
+          geoStepIndex = 0;
+          if (autoGeoTimer) {
+              clearInterval(autoGeoTimer);
+              autoGeoTimer = null;
+          }
+          const autoBtn = document.getElementById("geo-auto-btn");
+          if (autoBtn) autoBtn.textContent = "▶ AUTO ZOOM";
+          updateGeoUI();
+          triggerUniverseWarp(1200);
+
+          setTimeout(() => {
+              if (!leafletMap && typeof L !== "undefined") {
+                  try {
+                      leafletMap = L.map("map", { zoomControl: false, attributionControl: false })
+                          .setView([geoTiers[0].lat, geoTiers[0].lng], geoTiers[0].zoom);
+
+                      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+                          maxZoom: 18
+                      }).addTo(leafletMap);
+                  } catch (e) {}
+              } else if (leafletMap) {
+                  leafletMap.invalidateSize();
+                  leafletMap.setView([geoTiers[0].lat, geoTiers[0].lng], geoTiers[0].zoom);
+              }
+          }, 200);
+      }
+
+      function updateGeoUI() {
+          const t = geoTiers[geoStepIndex];
+          document.getElementById("geo-tier-kicker").textContent = t.kicker;
+          document.getElementById("geo-location-title").textContent = t.title;
+          document.getElementById("geo-location-desc").textContent = t.desc;
+          document.getElementById("geo-step-btn").textContent = t.btn;
+      }
+
+      function toggleAutoGeoZoom() {
+          const autoBtn = document.getElementById("geo-auto-btn");
+          if (autoGeoTimer) {
+              clearInterval(autoGeoTimer);
+              autoGeoTimer = null;
+              if (autoBtn) autoBtn.textContent = "▶ AUTO ZOOM";
+              return;
+          }
+          if (geoStepIndex >= geoTiers.length - 1) {
+              geoStepIndex = 0;
+              updateGeoUI();
+              if (leafletMap) leafletMap.setView([geoTiers[0].lat, geoTiers[0].lng], geoTiers[0].zoom);
+          }
+          if (autoBtn) autoBtn.textContent = "⏸ PAUSE";
+          nextGeoTier();
+          autoGeoTimer = setInterval(() => {
+              if (geoStepIndex < geoTiers.length - 1) {
+                  nextGeoTier();
+              } else {
+                  clearInterval(autoGeoTimer);
+                  autoGeoTimer = null;
+                  if (autoBtn) autoBtn.textContent = "▶ REPLAY";
+              }
+          }, 2500);
+      }
+
+      function nextGeoTier() {
+          if (geoStepIndex < geoTiers.length - 1) {
+              geoStepIndex++;
+              updateGeoUI();
+              playChessSfx("move");
+              triggerUniverseWarp(1050);
+              const t = geoTiers[geoStepIndex];
+
+              if (leafletMap) {
+                  leafletMap.flyTo([t.lat, t.lng], t.zoom, { duration: 1.9 });
+                  if (geoStepIndex === geoTiers.length - 1) {
+                      setTimeout(() => {
+                          if (birthplaceMarker) leafletMap.removeLayer(birthplaceMarker);
+                          birthplaceMarker = L.circleMarker([26.08, 86.02], {
+                              radius: 10, color: "#fff", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 1
+                          }).addTo(leafletMap)
+                            .bindTooltip("ANDAULI · 18 DEC 2002", { permanent: true, direction: "top" })
+                            .openTooltip();
+                      }, 1950);
+                  }
+              }
+          } else {
+              switchDimension("dim-board");
+          }
+      }
+
+      /* 5. GALLERY ENGINE */
+      let activeBasePath = "./Images/Assets/";
+      const fallbackBasePath = "../Images/Assets/";
+
+      const storyAlbums = [
+          {
+              id: "him",
+              code: "DIMENSION 01 · KING'S FILE",
+              title: "HIM",
+              sub: "Calm mind, sharp instincts, and always in his own orbit.",
+              folder: "him",
+              files: ["him-01.jpg", "him-02.jpg", "him-03.jpg", "him-04.jpg", "him-05.jpg"],
+              moves: ["1. e4 e5", "2. Nf3 Nc6", "3. Bc4 Bc5", "4. c3 Nf6", "5. d4 exd4"],
+              evals: ["+2.4", "+3.8", "+5.1", "+7.5", "+9.9"],
+              captions: [
+                  "Composed and always calculating three moves ahead.",
+                  "In his own zone—zero noise, pure focus.",
+                  "Effortless style and quiet confidence.",
+                  "The main character of this birthday multiverse.",
+                  "Leveling up every single year."
+              ]
+          },
+          {
+              id: "achievements",
+              code: "DIMENSION 02 · KNIGHT'S GAMBIT",
+              title: "ACHIEVEMENTS",
+              sub: "College chess medals earned through calculation, patience, and grit.",
+              folder: "achievements",
+              files: ["chess-01.jpg", "chess-02.jpg", "chess-03.jpg", "chess-04.jpg", "chess-05.jpg"],
+              moves: ["1. d4 Nf6", "2. c4 g6", "3. Nc3 Bg7", "4. e4 d6", "5. Nf3 O-O"],
+              evals: ["+4.2", "+6.0", "+7.5", "+8.4", "#1"],
+              captions: [
+                  "College Chess Medal · Proof of tactical brilliance across 64 squares.",
+                  "Outplaying the board when the clock is ticking down.",
+                  "Every medal backed by hours of silent focus.",
+                  "Turning complicated positions into clean victories.",
+                  "Another trophy, another checkmate."
+              ]
+          },
+          {
+              id: "moments",
+              code: "DIMENSION 03 · ROOK'S FILE",
+              title: "GOOD MOMENTS",
+              sub: "Throwbacks, good times, and chapters worth replaying.",
+              folder: "moments",
+              files: ["moment-01.jpg", "moment-02.jpg", "moment-03.jpg", "moment-04.jpg", "moment-05.jpg"],
+              moves: ["1. c4 e5", "2. Nc3 Nf6", "3. g3 d5", "4. cxd5 Nxd5", "5. Bg2 Nb6"],
+              evals: ["+1.8", "+3.2", "+4.9", "+6.7", "+9.2"],
+              captions: [
+                  "Where the early opening moves first began.",
+                  "Unfiltered days and timeless memories.",
+                  "College days, good vibes, and great company.",
+                  "Frames that always bring back a smile.",
+                  "Every season adding a stronger chapter."
+              ]
+          },
+          {
+              id: "us",
+              code: "DIMENSION 04 · TACTICAL DUO",
+              title: "US",
+              sub: "4 years apart, endless banter, and solid backup.",
+              folder: "us",
+              files: ["us-01.jpg", "us-02.jpg", "us-03.jpg", "us-04.jpg", "us-05.jpg"],
+              moves: ["1. e4 c5", "2. Nf3 d6", "3. d4 cxd4", "4. Nxd4 Nf6", "5. Nc3 a6"],
+              evals: ["+3.5", "+5.4", "+7.0", "+8.2", "+9.9"],
+              captions: [
+                  "Disagreeing over random things since day one.",
+                  "Four years older, testing out all the levels first.",
+                  "Teasing for no reason, teaming up when it counts.",
+                  "Same team, different strategies.",
+                  "Always got each other's back."
+              ]
+          },
+          {
+              id: "littlethings",
+              code: "DIMENSION 05 · SIGNATURE VIBE",
+              title: "LITTLE THINGS",
+              sub: "Music, engineering grind, chess tactics, and his everyday vibe.",
+              folder: "little things",
+              files: ["little-01.jpg", "little-02.jpg", "little-03.jpg", "little-04.jpg"],
+              moves: ["1. Nf3 d5", "2. g3 c5", "3. Bg2 Nc6", "4. O-O e6"],
+              evals: ["+2.9", "+4.6", "+7.1", "+9.5"],
+              captions: [
+                  "Headphones on, world muted, playlist locked in.",
+                  "High chance he's calculating a chess combination right here.",
+                  "Surviving engineering college one semester at a time.",
+                  "The small details that define his vibe."
+              ]
+          }
+      ];
+
+      let albumIndex = 0;
+      let photoIndex = 0;
+      let isMatrixMode = false;
+
+      function openGalleryDimension(idx) {
+          albumIndex = Math.max(0, Math.min(idx, storyAlbums.length - 1));
+          photoIndex = 0;
+          isMatrixMode = false;
+          switchDimension("dim-gallery");
+          renderCurrentAlbum();
+      }
+
+      function makeChessPlaceholderSvg(title, moveStr, slotNum) {
+          const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="540" viewBox="0 0 800 540">
+              <defs>
+                  <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+                      <stop offset="0%" stop-color="#132a56"/>
+                      <stop offset="100%" stop-color="#040917"/>
+                  </radialGradient>
+              </defs>
+              <rect width="800" height="540" fill="url(#bg)"/>
+              <rect x="24" y="24" width="752" height="492" rx="12" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2"/>
+              <text x="400" y="210" text-anchor="middle" fill="#38bdf8" font-size="64" font-family="serif">♚</text>
+              <text x="400" y="275" text-anchor="middle" fill="#ffffff" font-size="24" font-family="Cinzel, serif" letter-spacing="5">${title} · SLOT #${slotNum}</text>
+              <text x="400" y="320" text-anchor="middle" fill="#bae6fd" font-size="14" font-family="monospace" letter-spacing="3">MOVE ${moveStr} · READY FOR YOUR PHOTO</text>
+          </svg>`;
+          return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+      }
+
+      function buildPhotoUrl(folder, file, base = activeBasePath) {
+          return base + encodeURIComponent(folder) + "/" + encodeURIComponent(file);
+      }
+
+      function renderCurrentAlbum() {
+          const album = storyAlbums[albumIndex];
+          if (!album) return;
+
+          document.querySelectorAll(".dim-tab-btn").forEach((btn, i) => {
+              if (i < storyAlbums.length) btn.classList.toggle("active", i === albumIndex);
+          });
+
+          document.getElementById("gal-move-code").textContent = album.code;
+          document.getElementById("gal-chapter-title").textContent = album.title;
+          document.getElementById("gal-chapter-sub").textContent = album.sub;
+
+          const singleDeck = document.getElementById("gm-single-deck");
+          const matrixBox = document.getElementById("multiverse-grid-matrix");
+          const matrixTxt = document.getElementById("matrix-btn-text");
+
+          if (isMatrixMode) {
+              singleDeck.style.display = "none";
+              matrixBox.classList.add("active-matrix");
+              if (matrixTxt) matrixTxt.textContent = "SINGLE VIEW";
+              renderMatrixGrid();
+          } else {
+              matrixBox.classList.remove("active-matrix");
+              singleDeck.style.display = "grid";
+              if (matrixTxt) matrixTxt.textContent = "GRID MATRIX";
+              renderSinglePhoto();
+          }
+      }
+
+      function toggleMatrixView() {
+          playChessSfx("move");
+          isMatrixMode = !isMatrixMode;
+          renderCurrentAlbum();
+      }
+
+      function renderSinglePhoto() {
+          const album = storyAlbums[albumIndex];
+          if (!album) return;
+
+          const img = document.getElementById("main-gallery-img");
+          const stage = document.getElementById("holo-photo-stage");
+          const capEl = document.getElementById("gal-photo-caption");
+          const moveBox = document.getElementById("move-list-box");
+          const evalFill = document.getElementById("engine-eval-fill");
+          const evalScore = document.getElementById("engine-eval-score");
+
+          const file = album.files[photoIndex];
+          const moveNotation = album.moves[photoIndex] || `Move ${photoIndex + 1}`;
+          const primarySrc = buildPhotoUrl(album.folder, file, activeBasePath);
+          const altSrc = buildPhotoUrl(album.folder, file, fallbackBasePath);
+          const placeholder = makeChessPlaceholderSvg(album.title, moveNotation, photoIndex + 1);
+
+          img.classList.add("swapping");
+          setTimeout(() => {
+              let triedAlt = false;
+              img.onload = () => {
+                  img.classList.remove("swapping");
+                  if (stage) stage.style.setProperty("--current-photo", `url("${img.src}")`);
+              };
+              img.onerror = () => {
+                  if (!triedAlt) {
+                      triedAlt = true;
+                      img.src = altSrc;
+                  } else {
+                      img.onerror = null;
+                      img.src = placeholder;
+                  }
+              };
+              img.src = primarySrc;
+          }, 120);
+
+          if (capEl) capEl.textContent = album.captions[photoIndex] || "";
+
+          const pct = Math.min(96, 62 + ((photoIndex + 1) / album.files.length) * 34);
+          if (evalFill) evalFill.style.height = `${pct}%`;
+          if (evalScore) evalScore.textContent = album.evals[photoIndex] || "+9.9";
+
+          if (moveBox) {
+              moveBox.innerHTML = "";
+              album.files.forEach((_, idx) => {
+                  const row = document.createElement("div");
+                  row.className = `move-row-item ${idx === photoIndex ? "active" : ""}`;
+                  row.innerHTML = `
+                      <span>${album.moves[idx] || "Move " + (idx + 1)}</span>
+                      <span>FRAME 0${idx + 1}</span>
+                  `;
+                  row.onclick = () => {
+                      playChessSfx("move");
+                      photoIndex = idx;
+                      renderSinglePhoto();
+                  };
+                  moveBox.appendChild(row);
+              });
+          }
+      }
+
+      function renderMatrixGrid() {
+          const album = storyAlbums[albumIndex];
+          const matrixBox = document.getElementById("multiverse-grid-matrix");
+          if (!matrixBox || !album) return;
+
+          matrixBox.innerHTML = "";
+          album.files.forEach((file, idx) => {
+              const card = document.createElement("div");
+              card.className = "matrix-photo-card";
+              const primarySrc = buildPhotoUrl(album.folder, file, activeBasePath);
+              const altSrc = buildPhotoUrl(album.folder, file, fallbackBasePath);
+              const placeholder = makeChessPlaceholderSvg(album.title, album.moves[idx] || "", idx + 1);
+
+              card.innerHTML = `
+                  <img src="${primarySrc}" alt="${album.title}">
+                  <div class="matrix-card-tag">${album.moves[idx] || "MOVE " + (idx + 1)} · 0${idx + 1}</div>
+              `;
+
+              const imgEl = card.querySelector("img");
+              let triedAlt = false;
+              imgEl.onerror = () => {
+                  if (!triedAlt) {
+                      triedAlt = true;
+                      imgEl.src = altSrc;
+                  } else {
+                      imgEl.src = placeholder;
+                  }
+              };
+
+              card.onclick = () => {
+                  playChessSfx("move");
+                  photoIndex = idx;
+                  isMatrixMode = false;
+                  renderCurrentAlbum();
+              };
+              matrixBox.appendChild(card);
+          });
+      }
+
+      function stepPhoto(dir) {
+          const album = storyAlbums[albumIndex];
+          if (!album) return;
+          playChessSfx("move");
+          photoIndex = (photoIndex + dir + album.files.length) % album.files.length;
+          renderSinglePhoto();
+      }
+
+      function stepDimensionChapter(dir) {
+          if (dir === 1 && albumIndex === storyAlbums.length - 1) {
+              switchDimension("dim-puzzle");
+              return;
+          }
+          if (dir === -1 && albumIndex === 0) {
+              switchDimension("dim-board");
+              return;
+          }
+          albumIndex = Math.max(0, Math.min(albumIndex + dir, storyAlbums.length - 1));
+          photoIndex = 0;
+          isMatrixMode = false;
+          renderCurrentAlbum();
+      }
+
+      function openPhotoLightbox() {
+          const img = document.getElementById("main-gallery-img");
+          const lb = document.getElementById("photo-lightbox");
+          const lbImg = document.getElementById("lightbox-img");
+          const lbCap = document.getElementById("lightbox-caption");
+          const album = storyAlbums[albumIndex];
+          if (!img || !lb || !lbImg) return;
+          lbImg.src = img.src;
+          if (lbCap && album) lbCap.textContent = album.captions[photoIndex] || album.title;
+          lb.classList.add("show");
+      }
+
+      function closePhotoLightbox() {
+          document.getElementById("photo-lightbox").classList.remove("show");
+      }
+
+      let touchStartX = 0;
+      const galleryStageEl = document.getElementById("holo-photo-stage");
+      if (galleryStageEl) {
+          galleryStageEl.addEventListener("touchstart", (e) => {
+              touchStartX = e.changedTouches[0].screenX;
+          }, { passive: true });
+          galleryStageEl.addEventListener("touchend", (e) => {
+              const diff = e.changedTouches[0].screenX - touchStartX;
+              if (Math.abs(diff) > 45) stepPhoto(diff < 0 ? 1 : -1);
+          }, { passive: true });
+      }
+
+      document.addEventListener("keydown", (e) => {
+          const lbOpen = document.getElementById("photo-lightbox").classList.contains("show");
+          if (e.key === "Escape" && lbOpen) {
+              closePhotoLightbox();
+              return;
+          }
+          const inGallery = document.getElementById("dim-gallery").classList.contains("active-screen");
+          if (inGallery && !isMatrixMode && !lbOpen) {
+              if (e.key === "ArrowLeft") stepPhoto(-1);
+              if (e.key === "ArrowRight") stepPhoto(1);
+          }
+      });
+
+      /* 6. MATE-IN-1 CHESS PUZZLE */
+      let puzzleSelectedSq = null;
+      let puzzleSolved = false;
+
+      const initialPuzzleLayout = [
+          { r: 0, c: 1, piece: "♚", color: "#94a3b8", coord: "e8" },
+          { r: 1, c: 2, piece: "♟", color: "#64748b", coord: "f7" },
+          { r: 3, c: 0, piece: "♗", color: "#ffffff", coord: "d5" },
+          { r: 3, c: 2, piece: "♕", color: "#38bdf8", coord: "f5", isQueen: true }
+      ];
+
+      let currentPuzzleState = [];
+
+      function resetChessPuzzle() {
+          puzzleSelectedSq = null;
+          puzzleSolved = false;
+          currentPuzzleState = JSON.parse(JSON.stringify(initialPuzzleLayout));
+          const status = document.getElementById("puzzle-status-text");
+          if (status) {
+              status.innerHTML = `White to move: Tap your glowing Silver Queen (<strong style="color:#fff;">♕ on f5</strong>) and move her to <strong style="color:var(--accent-ice);">f7</strong> (<code style="color:var(--accent-cyan);">Qxf7#</code>) for Checkmate!`;
+          }
+          renderPuzzleBoard();
+      }
+
+      function renderPuzzleBoard() {
+          const board = document.getElementById("mini-puzzle-board");
+          if (!board) return;
+          board.innerHTML = "";
+
+          const files = ["d", "e", "f", "g"];
+          const ranks = ["8", "7", "6", "5"];
+
+          for (let r = 0; r < 4; r++) {
+              for (let c = 0; c < 4; c++) {
+                  const sq = document.createElement("div");
+                  sq.className = `puz-sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+                  const coordName = files[c] + ranks[r];
+
+                  if (puzzleSelectedSq && puzzleSelectedSq.r === r && puzzleSelectedSq.c === c) {
+                      sq.classList.add("selected-sq");
+                  }
+                  if (puzzleSelectedSq && r === 1 && c === 2 && !puzzleSolved) {
+                      sq.classList.add("hint-target");
+                  }
+
+                  const item = currentPuzzleState.find(p => p.r === r && p.c === c);
+                  if (item) {
+                      sq.innerHTML = `<span style="color:${item.color}; filter:drop-shadow(0 0 12px ${item.color});">${item.piece}</span>`;
+                  }
+
+                  const lbl = document.createElement("span");
+                  lbl.className = "puz-coord-lbl";
+                  lbl.textContent = coordName;
+                  sq.appendChild(lbl);
+
+                  sq.onclick = () => handlePuzzleSquareClick(r, c);
+                  board.appendChild(sq);
+              }
+          }
+      }
+
+      function handlePuzzleSquareClick(r, c) {
+          if (puzzleSolved) return;
+          const clickedPiece = currentPuzzleState.find(p => p.r === r && p.c === c);
+
+          if (clickedPiece && clickedPiece.isQueen) {
+              playChessSfx("move");
+              puzzleSelectedSq = { r, c };
+              renderPuzzleBoard();
+              return;
+          }
+
+          if (puzzleSelectedSq && r === 1 && c === 2) {
+              puzzleSolved = true;
+              currentPuzzleState = currentPuzzleState.filter(p => !(p.r === 1 && p.c === 2));
+              const queen = currentPuzzleState.find(p => p.isQueen);
+              if (queen) {
+                  queen.r = 1;
+                  queen.c = 2;
+              }
+              puzzleSelectedSq = null;
+              renderPuzzleBoard();
+
+              const status = document.getElementById("puzzle-status-text");
+              if (status) {
+                  status.innerHTML = `<strong style="color:#4ade80; font-size:15px;">♚ CHECKMATE (Qxf7#)! Brilliant Move, Grandmaster! Unlocking Birthday Celebration...</strong>`;
+              }
+              playChessSfx("mate");
+              launchSilverConfetti();
+              setTimeout(() => switchDimension("dim-cake"), 1600);
+          }
+      }
+
+      /* 7. LIVE CLOCK, CAKE FLAME & CONFETTI */
+      const rahulBirthDate = new Date("2002-12-18T00:00:00+05:30");
+
+      function updateLiveCounter() {
+          const el = document.getElementById("live-time-counter");
+          if (!el) return;
+          const diff = Math.max(0, new Date() - rahulBirthDate);
+          const d = Math.floor(diff / 86400000);
+          const h = String(Math.floor((diff / 3600000) % 24)).padStart(2, "0");
+          const m = String(Math.floor((diff / 60000) % 60)).padStart(2, "0");
+          const s = String(Math.floor((diff / 1000) % 60)).padStart(2, "0");
+          el.textContent = `${d.toLocaleString()}d : ${h}h : ${m}m : ${s}s`;
+      }
+      setInterval(updateLiveCounter, 1000);
+      updateLiveCounter();
+
+      let candleBlown = false;
+      let cakeTimer = null;
+
+      function resetCakeCandleState() {
+          candleBlown = false;
+          if (cakeTimer) clearTimeout(cakeTimer);
+          const flame = document.getElementById("candle-trigger");
+          if (flame) flame.classList.remove("blown");
+          const msg = document.getElementById("cake-status-msg");
+          if (msg) msg.textContent = "[ TAP THE FLAME TO MAKE YOUR BIRTHDAY MOVE ✨ ]";
+      }
+
+      function blowCandleAndFinish() {
+          const flame = document.getElementById("candle-trigger");
+          if (flame) flame.classList.add("blown");
+          const msg = document.getElementById("cake-status-msg");
+          if (msg) msg.textContent = "CHECKMATE! HAPPY BIRTHDAY, RAHUL! ♚✨";
+
+          if (candleBlown) {
+              if (cakeTimer) clearTimeout(cakeTimer);
+              switchDimension("dim-finale");
+              return;
+          }
+
+          candleBlown = true;
+          playChessSfx("mate");
+          launchSilverConfetti();
+          cakeTimer = setTimeout(() => switchDimension("dim-finale"), 2200);
+      }
+
+      function launchSilverConfetti() {
+          const cvs = document.getElementById("confetti-canvas");
+          if (!cvs) return;
+          const ctx = cvs.getContext("2d");
+          cvs.width = window.innerWidth;
+          cvs.height = window.innerHeight;
+
+          const colors = ["#ffffff", "#38bdf8", "#bae6fd", "#cbd5e1", "#a855f7"];
+          const parts = Array.from({ length: 110 }, () => ({
+              x: window.innerWidth / 2,
+              y: window.innerHeight / 2 - 30,
+              vx: (Math.random() - 0.5) * 15,
+              vy: (Math.random() - 0.7) * 16,
+              s: Math.random() * 6 + 3,
+              c: colors[Math.floor(Math.random() * colors.length)],
+              a: 1,
+              r: Math.random() * 360
+          }));
+
+          function frame() {
+              ctx.clearRect(0, 0, cvs.width, cvs.height);
+              let alive = false;
+              parts.forEach(p => {
+                  p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.a -= 0.011; p.r += 5;
+                  if (p.a > 0) {
+                      alive = true;
+                      ctx.save();
+                      ctx.translate(p.x, p.y);
+                      ctx.rotate((p.r * Math.PI) / 180);
+                      ctx.globalAlpha = p.a;
+                      ctx.fillStyle = p.c;
+                      ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 1.4);
+                      ctx.restore();
+                  }
+              });
+              if (alive) requestAnimationFrame(frame);
+          }
+          frame();
+      }
+    </script>
+</body>
+</html>
